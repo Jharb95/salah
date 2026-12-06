@@ -472,7 +472,7 @@
 
     <button class="btn gold" id="saveBtn" style="width:100%">Save settings</button>
     <p class="small muted" style="text-align:center; margin-top:16px">Times are calculated on your phone, so they work offline and update every day automatically.</p>
-    <p class="small muted" style="text-align:center; opacity:.6">App version 19</p>
+    <p class="small muted" style="text-align:center; opacity:.6">App version 20</p>
   </section>
 </main>
 </div>
@@ -782,9 +782,16 @@
     const sel = $('voicePick');
     if (sel) {
       const cur = sel.value || S.voice || '';
-      sel.innerHTML = '<option value="">Automatic (best available)</option>' + Speech.list('ar').map(v => {
+      const arVoices = Speech.list('ar');
+      // Some phones list the same name twice (e.g. a basic and a downloaded version): number them
+      const seen = {};
+      const dupes = {};
+      arVoices.forEach(v => { dupes[v.name] = (dupes[v.name] || 0) + 1; });
+      sel.innerHTML = '<option value="">Automatic (best available)</option>' + arVoices.map(v => {
         const id = v.voiceURI || v.name, q = Speech.quality(v);
-        return `<option value="${esc(id)}">${esc(v.name)}${q ? ' \u2013 ' + q : ''} (${esc(v.lang)})</option>`;
+        seen[v.name] = (seen[v.name] || 0) + 1;
+        const n = dupes[v.name] > 1 ? ` \u2013 version ${seen[v.name]}` : '';
+        return `<option value="${esc(id)}">${esc(v.name)}${n}${q ? ' \u2013 ' + q : ''} (${esc(v.lang)})</option>`;
       }).join('');
       sel.value = [...sel.options].some(o => o.value === cur) ? cur : '';
     }
