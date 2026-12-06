@@ -623,6 +623,7 @@
     const ok = 'speechSynthesis' in window;
     let voices = [];
     let current = null;
+    let session = 0;
     let onChange = () => {};
     const load = () => { if (ok) voices = speechSynthesis.getVoices() || []; };
     if (ok) {
@@ -684,16 +685,26 @@
         toast('No Arabic voice on this device. See Settings → Voice to add one.', 4500);
         return;
       }
-      const u = new SpeechSynthesisUtterance(text);
-      if (v) u.voice = v;
-      u.lang = v ? v.lang : (lang === 'ar' ? 'ar-SA' : 'en-US');
-      u.rate = lang === 'ar' ? Number(S.rate) || 0.8 : 0.95;
-      u.onend = u.onerror = () => clear(btn);
+      // "||" separates phrases. Each phrase is its own utterance, queued one after another.
+      // This gives a natural pause between phrases and avoids Chrome cutting off long speech.
+      const parts = text.split('||').map(t => t.trim()).filter(Boolean);
+      const id = ++session;
+      const done = () => { if (id === session) clear(btn); };
+      const queue = parts.map((t, i) => {
+        const u = new SpeechSynthesisUtterance(t);
+        if (v) u.voice = v;
+        u.lang = v ? v.lang : (lang === 'ar' ? 'ar-SA' : 'en-US');
+        u.rate = lang === 'ar' ? Number(S.rate) || 0.8 : 0.95;
+        u.onerror = done;
+        if (i === parts.length - 1) u.onend = done;
+        return u;
+      });
       current = btn; btn.classList.add('playing');
       // Small delay after cancel() avoids a Safari bug where the new utterance gets dropped
       setTimeout(() => {
+        if (id !== session) return;
         if (speechSynthesis.paused) speechSynthesis.resume(); // Chrome can get stuck paused
-        speechSynthesis.speak(u);
+        queue.forEach(u => speechSynthesis.speak(u));
       }, 60);
     }
     return { play, stop, status, set onChange(fn) { onChange = fn; } };
@@ -929,7 +940,8 @@
     $('stepTitle').textContent = s.title;
     $('stepNote').textContent = s.note || '';
     if ($('stepListen').classList.contains('playing')) Speech.stop();
-    $('stepListen').dataset.text = s.lines.map(l => l.ar).join('، ');
+    // Play every phrase in the step, repeating any phrase marked ×3, ×2, etc. that many times
+    $('stepListen').dataset.text = s.lines.flatMap(l => Array(l.count || 1).fill(l.ar)).join('||');
     $('stepLines').innerHTML = s.lines.map(l => card(Object.assign({}, l, { compact: true }))).join('');
     $('stepPrev').disabled = SP.i === 0;
     $('stepNext').textContent = s.done ? 'Start again ↺' : 'Next ›';
