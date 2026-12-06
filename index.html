@@ -32,8 +32,8 @@
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
     -webkit-font-smoothing: antialiased; }
   /* The page scrolls inside #scroller (not the body) so iOS scroll bars can be hidden */
-  html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
-  #app { position: fixed; top: 0; left: 0; right: 0; bottom: 0; }
+  html, body { overscroll-behavior: none; }
+  #app { position: fixed; top: 0; left: 0; right: 0; height: var(--app-h, 100%); }
   /* Solid strip behind the iPhone status bar so content doesn't scroll under the clock */
   .statusbar-cover { position: absolute; top: 0; left: 0; right: 0; height: var(--safe-top); background: var(--bg); z-index: 9; }
   #scroller { position: absolute; inset: 0; overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch;
@@ -455,6 +455,15 @@
     </div>
 
     <div class="card">
+      <h2>iPhone tab bar</h2>
+      <label class="f">Position</label>
+      <select id="tabbarMode">
+        <option value="full">Lower (uses the full screen)</option>
+        <option value="safe">Higher (choose this if the labels get cut off)</option>
+      </select>
+    </div>
+
+    <div class="card">
       <h2>Voice</h2>
       <label class="f">Arabic reading speed</label>
       <select id="rate">
@@ -474,7 +483,7 @@
 
     <button class="btn gold" id="saveBtn" style="width:100%">Save settings</button>
     <p class="small muted" style="text-align:center; margin-top:16px">Times are calculated on your phone, so they work offline and update every day automatically.</p>
-    <p class="small muted" style="text-align:center; opacity:.6">App version 14</p>
+    <p class="small muted" style="text-align:center; opacity:.6">App version 15</p>
   </section>
 </main>
 </div>
@@ -512,9 +521,22 @@
       const portrait = matchMedia('(orientation: portrait)').matches;
       const screenH = portrait ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
       const shortened = ios && standalone && safeTop > 20 && window.innerHeight < screenH - 20;
-      if (shortened) root.style.setProperty('--nav-pad', '5px');
-      else root.style.removeProperty('--nav-pad');
+      let mode = 'full';
+      try { mode = (JSON.parse(localStorage.getItem('settings') || '{}').tabbar) || 'full'; } catch {}
+      if (shortened && mode === 'full') {
+        // Extend the app to the real bottom of the screen, tab bar sits low with room above the home indicator
+        root.style.setProperty('--app-h', screenH + 'px');
+        root.style.setProperty('--nav-pad', '40px');
+      } else if (shortened) {
+        // Safe mode: stay inside the area iOS reports
+        root.style.removeProperty('--app-h');
+        root.style.setProperty('--nav-pad', '5px');
+      } else {
+        root.style.removeProperty('--app-h');
+        root.style.removeProperty('--nav-pad');
+      }
     }
+    window.fitTabBar = fitTabBar;
     fitTabBar();
     addEventListener('resize', fitTabBar);
     addEventListener('orientationchange', () => setTimeout(fitTabBar, 300));
@@ -626,7 +648,7 @@
 
   const DEFAULTS = {
     lat: 40.8584, lng: -74.1638, name: 'Clifton, NJ',
-    method: 'ISNA', asr: 1, h24: false, rate: 0.8, fig: 'outline',
+    method: 'ISNA', asr: 1, h24: false, rate: 0.8, fig: 'outline', tabbar: 'full',
     adjust: { fajr: 0, sunrise: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 },
   };
   let S = Object.assign({}, DEFAULTS, store.get('settings', {}));
@@ -1118,6 +1140,7 @@
     $('method').value = S.method; $('asr').value = String(S.asr); $('h24').checked = !!S.h24;
     $('rate').value = String(S.rate);
     $('figStyle').value = S.fig || 'outline';
+    $('tabbarMode').value = S.tabbar || 'full';
     PRAYERS.forEach(p => { $('adj-' + p.k).value = S.adjust[p.k] || 0; });
     $('locNow').textContent = `Currently: ${S.name || 'Custom location'} (${Number(S.lat).toFixed(4)}, ${Number(S.lng).toFixed(4)})`;
   }
@@ -1128,9 +1151,11 @@
     S.method = $('method').value; S.asr = Number($('asr').value); S.h24 = $('h24').checked;
     S.rate = Number($('rate').value) || 0.8;
     S.fig = $('figStyle').value;
+    S.tabbar = $('tabbarMode').value;
     PRAYERS.forEach(p => { S.adjust[p.k] = parseInt($('adj-' + p.k).value, 10) || 0; });
     store.set('settings', S);
     loadSettingsForm(); tick._key = null; tick(); renderDay(); renderSalah();
+    if (window.fitTabBar) window.fitTabBar();
     toast('Saved');
   };
   $('useGps').onclick = () => {
