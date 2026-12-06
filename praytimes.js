@@ -86,7 +86,10 @@
       if (isNaN(t[k])) { out[k] = null; continue; }
       const utcHours = t[k] - lng / 15 + (Number(adj[k]) || 0) / 60;
       const ms = base + utcHours * 3600000;
-      out[k] = new Date(Math.round(ms / 60000) * 60000); // round to nearest minute
+      // Rounding: "safe" (like the Athan app) rounds prayers UP so you never pray early,
+      // and sunrise DOWN so you never think Fajr lasts longer than it does. "nearest" rounds normally.
+      const r = o.rounding === 'nearest' ? Math.round : (k === 'sunrise' ? Math.floor : Math.ceil);
+      out[k] = new Date(r(ms / 60000) * 60000);
     }
     return out;
   }
