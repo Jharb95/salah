@@ -144,7 +144,8 @@
   nav.tabs button.on { color: var(--gold); }
   /* Speaker buttons */
   .line { display: flex; align-items: center; gap: 10px; }
-  .line > .ar, .line > .mean { flex: 1; min-width: 0; }
+  .line > .ar, .line > .mean, .line > .say { flex: 1; min-width: 0; }
+  .line > .say { margin: 6px 0; }
   .spk { flex: none; width: 38px; height: 38px; border-radius: 50%; border: 0; background: var(--gold-soft); color: var(--gold);
     display: inline-flex; align-items: center; justify-content: center; padding: 0; }
   .spk svg { width: 19px; height: 19px; pointer-events: none; }
@@ -426,6 +427,15 @@
     </div>
 
     <div class="card">
+      <h2>Prayer guide figures</h2>
+      <label class="f">Figure style</label>
+      <select id="figStyle">
+        <option value="line">Simple line drawing</option>
+        <option value="solid">Solid silhouette</option>
+      </select>
+    </div>
+
+    <div class="card">
       <h2>Voice</h2>
       <label class="f">Arabic reading speed</label>
       <select id="rate">
@@ -568,7 +578,7 @@
 
   const DEFAULTS = {
     lat: 40.8584, lng: -74.1638, name: 'Clifton, NJ',
-    method: 'ISNA', asr: 1, h24: false, rate: 0.8,
+    method: 'ISNA', asr: 1, h24: false, rate: 0.8, fig: 'line',
     adjust: { fajr: 0, sunrise: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 },
   };
   let S = Object.assign({}, DEFAULTS, store.get('settings', {}));
@@ -810,8 +820,8 @@
   const card = c => `<div class="dhikr${c.compact ? ' compact' : ''}">
       ${(c.title || c.label || c.count) ? `<div class="top"><span class="title${c.title ? '' : ' lbl'}">${esc(c.title || c.label || '')}</span>${c.count ? `<span class="badge">× ${c.count}</span>` : ''}</div>` : ''}
       ${c.ar ? `<div class="line">${spk('ar', c.ar)}<div class="ar">${c.ar}</div></div>` : ''}
-      ${c.say ? `<div class="say">${esc(c.say)}</div>` : ''}
-      ${c.mean ? `<div class="line" style="margin-top:4px">${spk('en', c.mean, true)}<div class="mean">${esc(c.mean)}</div></div>` : ''}
+      ${c.say ? (c.ar ? `<div class="line">${spk('ar', c.ar, true)}<div class="say">${esc(c.say)}</div></div>` : `<div class="say">${esc(c.say)}</div>`) : ''}
+      ${c.mean ? `<div class="mean">${esc(c.mean)}</div>` : ''}
       ${c.note ? `<div class="lnote">☝️ ${esc(c.note)}</div>` : ''}
       ${c.src ? `<div class="src">${esc(c.src)}</div>` : ''}
     </div>`;
@@ -871,7 +881,7 @@
     $('stepRak').textContent = `${p.en} · Rak‘ah ${s.r} of ${p.rakahs}`;
     $('stepNum').textContent = `Step ${SP.i + 1} of ${steps.length}`;
     $('stepBar').style.width = ((SP.i + 1) / steps.length * 100) + '%';
-    $('stepFig').innerHTML = FIGURES[s.pose];
+    $('stepFig').innerHTML = (FIGURES[S.fig] || FIGURES.line)[s.pose];
     $('stepTitle').textContent = s.title;
     $('stepNote').textContent = s.note || '';
     if ($('stepListen').classList.contains('playing')) Speech.stop();
@@ -909,6 +919,7 @@
     $('lat').value = S.lat; $('lng').value = S.lng; $('locName').value = S.name || '';
     $('method').value = S.method; $('asr').value = String(S.asr); $('h24').checked = !!S.h24;
     $('rate').value = String(S.rate);
+    $('figStyle').value = S.fig || 'line';
     PRAYERS.forEach(p => { $('adj-' + p.k).value = S.adjust[p.k] || 0; });
     $('locNow').textContent = `Currently: ${S.name || 'Custom location'} (${Number(S.lat).toFixed(4)}, ${Number(S.lng).toFixed(4)})`;
   }
@@ -918,9 +929,10 @@
     S.lat = lat; S.lng = lng; S.name = $('locName').value.trim();
     S.method = $('method').value; S.asr = Number($('asr').value); S.h24 = $('h24').checked;
     S.rate = Number($('rate').value) || 0.8;
+    S.fig = $('figStyle').value;
     PRAYERS.forEach(p => { S.adjust[p.k] = parseInt($('adj-' + p.k).value, 10) || 0; });
     store.set('settings', S);
-    loadSettingsForm(); tick._key = null; tick(); renderDay();
+    loadSettingsForm(); tick._key = null; tick(); renderDay(); renderSalah();
     toast('Saved');
   };
   $('useGps').onclick = () => {
