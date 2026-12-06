@@ -203,10 +203,6 @@
   .tag.fard { background: var(--gold-soft); color: var(--gold); }
 
   /* Swipe transitions */
-  @keyframes inFromRight { from { opacity: .35; transform: translateX(28px); } to { opacity: 1; transform: none; } }
-  @keyframes inFromLeft { from { opacity: .35; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
-  .slideL { animation: inFromRight .22s ease-out; }
-  .slideR { animation: inFromLeft .22s ease-out; }
 
   .toast { position: fixed; left: 50%; bottom: calc(92px + var(--safe-bottom)); transform: translateX(-50%) translateY(20px); background: var(--gold); color: #1b1b1b;
     padding: 10px 16px; border-radius: 16px; font-size: 14px; font-weight: 600; opacity: 0; transition: all .25s; pointer-events: none; z-index: 20; width: max-content; max-width: 88vw; text-align: center; line-height: 1.35; }
@@ -483,7 +479,7 @@
 
     <button class="btn gold" id="saveBtn" style="width:100%">Save settings</button>
     <p class="small muted" style="text-align:center; margin-top:16px">Times are calculated on your phone, so they work offline and update every day automatically.</p>
-    <p class="small muted" style="text-align:center; opacity:.6">App version 15</p>
+    <p class="small muted" style="text-align:center; opacity:.6">App version 16</p>
   </section>
 </main>
 </div>
@@ -526,7 +522,7 @@
       if (shortened && mode === 'full') {
         // Extend the app to the real bottom of the screen, tab bar sits low with room above the home indicator
         root.style.setProperty('--app-h', screenH + 'px');
-        root.style.setProperty('--nav-pad', '40px');
+        root.style.setProperty('--nav-pad', '46px');
       } else if (shortened) {
         // Safe mode: stay inside the area iOS reports
         root.style.removeProperty('--app-h');
@@ -1038,42 +1034,75 @@
   // ---------- Swipe gestures (always stay inside the current tab) ----------
   // Swipe left = next, swipe right = previous. Nothing ever switches the bottom tab.
   const SWIPE = {
-    today: dir => { viewDate = addDays(viewDate, dir); renderDay(); },
-    month: dir => { monthDate = new Date(monthDate.getFullYear(), monthDate.getMonth() + dir, 1); renderMonth(); },
-    tasbih: dir => {
-      const modes = ['seq', 'free'];
-      const i = modes.indexOf(T.mode) + dir;
-      if (i < 0 || i >= modes.length) return false;
-      T.mode = modes[i]; saveT(); renderTasbih();
+    today: {
+      can: () => true,
+      go: dir => { viewDate = addDays(viewDate, dir); renderDay(); },
+      el: () => $('v-today'),
     },
-    duas: dir => {
-      const order = ['wudu', 'salah', 'duas'];
-      const i = order.indexOf(store.get('learnTab', 'salah')) + dir;
-      if (i < 0 || i >= order.length) return false;
-      showLearn(order[i]);
+    month: {
+      can: () => true,
+      go: dir => { monthDate = new Date(monthDate.getFullYear(), monthDate.getMonth() + dir, 1); renderMonth(); },
+      el: () => $('v-month'),
+    },
+    tasbih: {
+      can: dir => { const i = ['seq', 'free'].indexOf(T.mode) + dir; return i >= 0 && i < 2; },
+      go: dir => { const m = ['seq', 'free']; T.mode = m[m.indexOf(T.mode) + dir]; saveT(); renderTasbih(); },
+      el: () => $(T.mode === 'seq' ? 'seqBox' : 'freeBox'),
+    },
+    duas: {
+      can: dir => { const o = ['wudu', 'salah', 'duas']; const i = o.indexOf(store.get('learnTab', 'salah')) + dir; return i >= 0 && i < o.length; },
+      go: dir => { const o = ['wudu', 'salah', 'duas']; showLearn(o[o.indexOf(store.get('learnTab', 'salah')) + dir]); },
+      el: () => $('learn-' + store.get('learnTab', 'salah')),
     },
   };
-  function slide(v, dir) {
-    const el = $('v-' + v);
-    el.classList.remove('slideL', 'slideR');
-    void el.offsetWidth; // restart the animation
-    el.classList.add(dir > 0 ? 'slideL' : 'slideR');
+
+  // ---- Smooth slide animation ----
+  const EASE = 'cubic-bezier(.22,.8,.24,1)';
+  let animating = false;
+  const setT = (el, x, op, trans) => {
+    el.style.transition = trans || 'none';
+    el.style.transform = x ? `translateX(${x}px)` : '';
+    el.style.opacity = op == null ? '' : String(op);
+  };
+  function snapBack(el) {
+    if (!el) return;
+    setT(el, 0, null, `transform 240ms ${EASE}`);
+    setTimeout(() => setT(el, 0, null, ''), 250);
   }
+  // Slide the current section out, switch it, then slide the new one in from the other side
+  function slideTo(dir) {
+    const sw = SWIPE[store.get('tab', 'today')];
+    if (!sw || animating) return;
+    const oldEl = sw.el();
+    if (!sw.can(dir)) { snapBack(oldEl); return; }
+    animating = true;
+    Speech.stop();
+    const w = oldEl.offsetWidth || innerWidth;
+    setT(oldEl, -dir * w, 0.15, `transform 170ms ${EASE}, opacity 170ms ease`);
+    setTimeout(() => {
+      setT(oldEl, 0, null);
+      sw.go(dir);
+      const newEl = sw.el();
+      setT(newEl, dir * w * 0.5, 0.15);
+      void newEl.offsetWidth; // apply the start position before animating
+      setT(newEl, 0, 1, `transform 280ms ${EASE}, opacity 220ms ease`);
+      setTimeout(() => { setT(newEl, 0, null, ''); animating = false; }, 290);
+    }, 170);
+  }
+  function doSwipe(dir) { slideTo(dir); }
+
   // Areas where a sideways gesture means something else (scrolling chips/table, typing, the tab bar)
   const NO_SWIPE = '.chips, .tablewrap, input, select, textarea, nav.tabs';
-  function doSwipe(dir) {
-    const v = store.get('tab', 'today');
-    if (SWIPE[v] && SWIPE[v](dir) !== false) { Speech.stop(); slide(v, dir); }
-  }
-  // A clear sideways movement, not a scroll
-  const isSwipe = (dx, dy, dt) => Math.abs(dx) >= 50 && Math.abs(dx) >= Math.abs(dy) * 1.3 && dt <= 900;
+  // A quick sideways flick, or a long sideways drag
+  const isSwipe = (dx, dy, dt) => Math.abs(dx) >= Math.abs(dy) * 1.3 &&
+    ((Math.abs(dx) >= 50 && dt <= 900) || Math.abs(dx) >= innerWidth * 0.35);
 
-  // 1) Touch screens (iPhone, Android) – anywhere on the screen except the tab bar
+  // 1) Touch screens (iPhone, Android) – the content follows your finger
   let swipe = null;
   document.addEventListener('touchstart', e => {
-    if (e.touches.length !== 1 || e.target.closest(NO_SWIPE)) { swipe = null; return; }
+    if (animating || e.touches.length !== 1 || e.target.closest(NO_SWIPE)) { swipe = null; return; }
     const t = e.touches[0];
-    swipe = { x: t.clientX, y: t.clientY, time: Date.now(), axis: null };
+    swipe = { x: t.clientX, y: t.clientY, time: Date.now(), axis: null, el: null };
   }, { passive: true });
   // Lock each gesture to one direction as soon as the finger moves:
   // a sideways swipe won't scroll the page, and a scroll won't switch sections.
@@ -1085,17 +1114,26 @@
       if (dx === 0 && dy === 0) return;
       swipe.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
     }
-    if (swipe.axis === 'x' && e.cancelable) e.preventDefault();
+    if (swipe.axis !== 'x') return;
+    if (e.cancelable) e.preventDefault();
+    const sw = SWIPE[store.get('tab', 'today')];
+    if (!sw) return;
+    swipe.el = swipe.el || sw.el();
+    // Follow the finger; resist when there's nothing more in that direction
+    const x = sw.can(dx < 0 ? 1 : -1) ? dx : dx * 0.25;
+    setT(swipe.el, x, null);
   }, { passive: false });
   document.addEventListener('touchend', e => {
     if (!swipe) return;
     const t = e.changedTouches[0];
     const dx = t.clientX - swipe.x, dy = t.clientY - swipe.y, dt = Date.now() - swipe.time;
-    const axis = swipe.axis;
+    const { axis, el } = swipe;
     swipe = null;
-    if (axis === 'x' && isSwipe(dx, dy, dt)) doSwipe(dx < 0 ? 1 : -1);
+    if (axis !== 'x') return;
+    if (isSwipe(dx, dy, dt)) slideTo(dx < 0 ? 1 : -1);
+    else snapBack(el);
   }, { passive: true });
-  document.addEventListener('touchcancel', () => { swipe = null; }, { passive: true });
+  document.addEventListener('touchcancel', () => { if (swipe && swipe.el) snapBack(swipe.el); swipe = null; }, { passive: true });
 
   // 2) Mouse – click and drag sideways
   let drag = null;
