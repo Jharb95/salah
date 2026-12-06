@@ -142,6 +142,56 @@
   nav.tabs button { flex: 1; background: none; border: 0; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; padding: 6px 0; }
   nav.tabs button svg { width: 24px; height: 24px; }
   nav.tabs button.on { color: var(--gold); }
+  /* Speaker buttons */
+  .line { display: flex; align-items: center; gap: 10px; }
+  .line > .ar, .line > .mean { flex: 1; min-width: 0; }
+  .spk { flex: none; width: 38px; height: 38px; border-radius: 50%; border: 0; background: var(--gold-soft); color: var(--gold);
+    display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+  .spk svg { width: 19px; height: 19px; pointer-events: none; }
+  .spk.sm { width: 32px; height: 32px; background: rgba(255,255,255,.06); color: var(--muted); }
+  .spk.sm svg { width: 16px; height: 16px; }
+  .spk.playing { background: var(--gold); color: #1b1b1b; animation: pulse 1s ease-in-out infinite; }
+  @keyframes pulse { 50% { transform: scale(1.08); } }
+  .tapwrap { position: relative; }
+  .tapwrap > .spk { position: absolute; top: 12px; right: 12px; z-index: 2; width: 44px; height: 44px; }
+  .tapwrap > .spk svg { width: 22px; height: 22px; }
+
+  /* Learn: Salah steps */
+  .chips { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 12px; padding-bottom: 2px; }
+  .chips button { flex: none; border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 999px;
+    padding: 9px 14px; font-weight: 600; font-size: 14px; }
+  .chips button small { opacity: .65; font-weight: 500; margin-left: 5px; }
+  .chips button.on { background: var(--gold); color: #1b1b1b; border-color: var(--gold); }
+  .stephead { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); }
+  .bar { height: 5px; background: var(--bg2); border-radius: 9px; margin: 8px 0 4px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--gold); transition: width .25s; }
+  .figbox { color: var(--gold); display: flex; justify-content: center; }
+  .figbox svg { width: 200px; height: 200px; }
+  .stepcard h2 { text-align: center; margin: 2px 0 4px; font-size: 21px; }
+  #stepNote { text-align: center; margin: 0 0 4px; line-height: 1.45; }
+  .stepnav { margin: 12px 0 4px; }
+  .stepnav .btn:disabled { opacity: .35; }
+  .spk.wide { width: auto; height: 40px; border-radius: 999px; padding: 0 16px; gap: 8px; font-weight: 600; font-size: 14px; margin: 10px auto 0; display: flex; }
+  .dhikr.compact { padding: 12px; margin: 8px 0; }
+  .dhikr.compact .ar { font-size: 23px; }
+  .dhikr .title.lbl { font-weight: 500; color: var(--muted); font-size: 13px; }
+  .lnote { font-size: 13px; color: var(--gold); margin-top: 6px; }
+  .raktable { width: 100%; text-align: center; }
+  .raktable th { position: static; background: none; }
+  .raktable td { font-size: 22px; font-weight: 300; color: var(--text); text-align: center; }
+
+  /* Learn: Wudu steps */
+  .wstep { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .wstep:last-of-type { border-bottom: 0; }
+  .wnum { flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--gold-soft); color: var(--gold);
+    display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; }
+  .wbody { flex: 1; }
+  .wbody b { display: block; font-size: 16px; margin-bottom: 2px; }
+  .wbody span { font-size: 14px; color: var(--muted); line-height: 1.45; }
+  .tags { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+  .tag { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: var(--bg2); color: var(--muted); }
+  .tag.fard { background: var(--gold-soft); color: var(--gold); }
+
   .toast { position: fixed; left: 50%; bottom: calc(92px + var(--safe-bottom)); transform: translateX(-50%) translateY(20px); background: var(--gold); color: #1b1b1b;
     padding: 10px 16px; border-radius: 999px; font-size: 14px; font-weight: 600; opacity: 0; transition: all .25s; pointer-events: none; z-index: 20; white-space: nowrap; }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
@@ -200,6 +250,8 @@
     </div>
 
     <div id="seqBox">
+      <div class="tapwrap">
+      <button class="spk" id="tapSpk" data-lang="ar" data-text="" aria-label="Listen"></button>
       <button class="tap" id="tapBtn">
         <div class="ar" id="tArabic"></div>
         <div class="say" id="tSay"></div>
@@ -212,8 +264,9 @@
           </svg>
           <div class="num"><b id="tCount">0</b><span id="tOf">of 3</span></div>
         </div>
-        <div class="hint">Tap anywhere on this card to count</div>
+        <div class="hint">Tap anywhere on this card to count · 🔊 to listen</div>
       </button>
+      </div>
       <div class="steps" id="stepDots"></div>
       <div class="row">
         <button class="btn" id="undoBtn">Undo</button>
@@ -256,6 +309,45 @@
 
   <!-- DUAS -->
   <section class="view" id="v-duas">
+    <div class="seg">
+      <button id="lt-wudu">Wudu</button>
+      <button id="lt-salah" class="on">Salah</button>
+      <button id="lt-duas">Duas</button>
+    </div>
+
+    <div id="learn-wudu" style="display:none"></div>
+
+    <div id="learn-salah">
+      <div class="chips" id="prayerChips"></div>
+      <div class="card stepcard" id="stepCard">
+        <div class="stephead"><span id="stepRak"></span><span id="stepNum"></span></div>
+        <div class="bar"><i id="stepBar"></i></div>
+        <div class="figbox" id="stepFig"></div>
+        <h2 id="stepTitle"></h2>
+        <p class="small muted" id="stepNote"></p>
+        <div class="row stepnav">
+          <button class="btn" id="stepPrev">‹ Back</button>
+          <button class="btn gold" id="stepNext">Next ›</button>
+        </div>
+        <button class="spk wide" id="stepListen" data-lang="ar" data-text="" aria-label="Listen to this step"></button>
+        <div id="stepLines"></div>
+      </div>
+      <div class="card">
+        <h2>Rak'ahs in each prayer</h2>
+        <table class="raktable">
+          <tr><th>Fajr</th><th>Dhuhr</th><th>Asr</th><th>Maghrib</th><th>Isha</th></tr>
+          <tr><td>2</td><td>4</td><td>4</td><td>3</td><td>4</td></tr>
+        </table>
+        <ul class="clean small" style="margin-top:12px">
+          <li>Recite a surah after Al-Fatiha only in the <b>1st and 2nd</b> rak'ahs.</li>
+          <li>In 3- and 4-rak'ah prayers, sit for the <b>first tashahhud</b> after the 2nd rak'ah, then stand up.</li>
+          <li>In Fajr, Maghrib and Isha, the recitation in the first two rak'ahs is said <b>aloud</b>. In Dhuhr and Asr it's said <b>quietly</b>.</li>
+          <li>Small details, like when to raise your hands or exactly how to sit, differ slightly between the four madhhabs. All of them are valid.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div id="learn-duas" style="display:none">
     <div class="card">
       <h2>Pronunciation tips</h2>
       <ul class="clean small">
@@ -282,24 +374,14 @@
 
     <div class="card">
       <h2>Call on Allah by His names</h2>
-      <div class="dhikr">
-        <div class="ar">وَلِلَّهِ ٱلْأَسْمَآءُ ٱلْحُسْنَىٰ فَٱدْعُوهُ بِهَا</div>
-        <div class="say">Wa lillaahil-asmaa-ul-husnaa fad'oohu bihaa</div>
-        <div class="mean">"And to Allah belong the best names, so invoke Him by them."</div>
-        <div class="src">Quran, Al-A'raf 7:180 (Sahih International)</div>
-      </div>
+      <div id="verseBox"></div>
       <p class="small muted" style="margin:6px 0 0">Pick the name that fits what you're asking for:</p>
       <div id="namesList"></div>
     </div>
 
     <div class="card">
       <h2>Example dua</h2>
-      <div class="dhikr">
-        <div class="say">Al-hamdu lillaahi rabbil-'aalameen. Yaa Rahmaanu, yaa Raheem. Allaahumma salli 'alaa Muhammadin wa 'alaa aali Muhammad.</div>
-        <div class="mean" style="margin-top:8px">"O Allah, protect my son, bless my family, and forgive me…"</div>
-        <div class="say" style="margin-top:8px">Allaahumma salli 'alaa Muhammad. Aameen.</div>
-        <div class="src">Ask for what you need in any language, including English.</div>
-      </div>
+      <div id="exampleList"></div>
     </div>
 
     <div class="card">
@@ -312,6 +394,7 @@
         <li>Don't rush. Repeat your requests, and be patient if the answer doesn't come right away.</li>
         <li>End with salawat on the Prophet ﷺ and "Aameen".</li>
       </ul>
+    </div>
     </div>
   </section>
 
@@ -343,6 +426,18 @@
     </div>
 
     <div class="card">
+      <h2>Voice</h2>
+      <label class="f">Arabic reading speed</label>
+      <select id="rate">
+        <option value="0.6">Slow (best for learning)</option>
+        <option value="0.8">Normal</option>
+        <option value="1">Fast</option>
+      </select>
+      <button class="btn" id="testVoice" style="width:100%; margin-top:12px">🔊 Test Arabic voice</button>
+      <p class="small muted" style="margin:10px 0 0; line-height:1.5">Uses your iPhone's built-in Arabic voice. If you hear nothing, turn up the volume and make sure the silent switch is off. For a better voice, go to iPhone Settings → Accessibility → Spoken Content → Voices → Arabic, and download an "Enhanced" voice.</p>
+    </div>
+
+    <div class="card">
       <h2>Adjust to your masjid</h2>
       <p class="small muted" style="margin:0 0 10px">Add or subtract minutes if your local masjid's times are a little different.</p>
       <div class="grid3" id="adjGrid"></div>
@@ -361,7 +456,7 @@
   <button data-v="tasbih">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4.5" r="1.6"/><circle cx="17.3" cy="6.7" r="1.6"/><circle cx="19.5" cy="12" r="1.6"/><circle cx="17.3" cy="17.3" r="1.6"/><circle cx="6.7" cy="6.7" r="1.6"/><circle cx="4.5" cy="12" r="1.6"/><circle cx="6.7" cy="17.3" r="1.6"/><path d="M12 18v4"/></svg>Tasbih</button>
   <button data-v="duas">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M8 7h7M8 11h5"/></svg>Duas</button>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M8 7h7M8 11h5"/></svg>Learn</button>
   <button data-v="settings">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
 </nav>
@@ -369,6 +464,8 @@
 <div class="toast" id="toast"></div>
 
 <script src="praytimes.js"></script>
+<script src="figures.js"></script>
+<script src="learn.js"></script>
 <script>
 (() => {
   // ---------- Content ----------
@@ -428,9 +525,31 @@
     { title: '3. Ask for what you need',
       mean: 'Ask in any language, including English. Be specific, and ask with certainty that Allah hears you.' },
     { title: '4. Close the same way',
-      ar: 'اللَّهُمَّ صَلِّ عَلَىٰ مُحَمَّدٍ ... آمِين',
+      ar: 'اللَّهُمَّ صَلِّ عَلَىٰ مُحَمَّدٍ … آمِين',
       say: 'Allaahumma salli ‘alaa Muhammad … Aameen',
       mean: 'Send salawat again, then say Aameen.' },
+  ];
+
+  const VERSE = [
+    { title: 'Quran, Al-A‘raf 7:180',
+      ar: 'وَلِلَّهِ ٱلْأَسْمَآءُ ٱلْحُسْنَىٰ فَٱدْعُوهُ بِهَا',
+      say: 'Wa lil-laahil-asmaa-ul-husnaa fad-‘oohu bihaa',
+      mean: 'And to Allah belong the best names, so invoke Him by them.',
+      src: 'Sahih International translation' },
+  ];
+
+  const EXAMPLE = [
+    { title: 'Opening',
+      ar: 'الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ. يَا رَحْمَٰنُ يَا رَحِيمُ. اللَّهُمَّ صَلِّ عَلَىٰ مُحَمَّدٍ وَعَلَىٰ آلِ مُحَمَّدٍ',
+      say: 'Al-hamdu lil-laahi rabbil-‘aalameen. Yaa Rahmaanu, yaa Raheem. Allaahumma salli ‘alaa Muhammadin wa ‘alaa aali Muhammad.',
+      mean: 'All praise is for Allah, Lord of the worlds. O Most Gracious, O Most Merciful. O Allah, send blessings on Muhammad and the family of Muhammad.' },
+    { title: 'Your request (any language)',
+      mean: 'O Allah, protect my son, bless my family, and forgive me.',
+      src: 'Ask for what you need in any language, including English.' },
+    { title: 'Closing',
+      ar: 'اللَّهُمَّ صَلِّ عَلَىٰ مُحَمَّدٍ. آمِين',
+      say: 'Allaahumma salli ‘alaa Muhammad. Aameen.',
+      mean: 'O Allah, send blessings on Muhammad. Ameen.' },
   ];
 
   const NAMES = [
@@ -449,7 +568,7 @@
 
   const DEFAULTS = {
     lat: 40.8584, lng: -74.1638, name: 'Clifton, NJ',
-    method: 'ISNA', asr: 1, h24: false,
+    method: 'ISNA', asr: 1, h24: false, rate: 0.8,
     adjust: { fajr: 0, sunrise: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 },
   };
   let S = Object.assign({}, DEFAULTS, store.get('settings', {}));
@@ -484,9 +603,63 @@
   }
   function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch {} }
 
+  // ---------- Voice (built-in text-to-speech, works offline) ----------
+  const SPK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
+  const spk = (lang, text, small) =>
+    `<button class="spk${small ? ' sm' : ''}" data-lang="${lang}" data-text="${esc(text)}" aria-label="Listen">${SPK_ICON}</button>`;
+
+  const Speech = (() => {
+    const ok = 'speechSynthesis' in window;
+    let voices = [];
+    let current = null;
+    const load = () => { if (ok) voices = speechSynthesis.getVoices() || []; };
+    if (ok) { load(); speechSynthesis.onvoiceschanged = load; }
+
+    function pick(lang) {
+      const list = voices.filter(v => (v.lang || '').toLowerCase().replace('_', '-').startsWith(lang));
+      if (!list.length) return null;
+      const pref = lang === 'ar' ? /^ar-sa/i : /^en-us/i;
+      const score = v => (pref.test((v.lang || '').replace('_', '-')) ? 4 : 0) +
+        (/enhanced|premium|siri/i.test(v.name) ? 2 : 0) + (v.localService ? 1 : 0);
+      return list.sort((a, b) => score(b) - score(a))[0];
+    }
+    function clear(btn) { if (btn) btn.classList.remove('playing'); if (current === btn) current = null; }
+    function stop() { if (!ok) return; speechSynthesis.cancel(); clear(current); }
+
+    function play(btn) {
+      if (!ok) { toast('Voice isn’t supported in this browser'); return; }
+      const same = current === btn;
+      stop();
+      if (same) return; // tapping again stops it
+      load();
+      const lang = btn.dataset.lang || 'ar';
+      const text = (btn.dataset.text || '').replace(/[…]|\.\.\./g, ' ');
+      if (!text.trim()) return;
+      const u = new SpeechSynthesisUtterance(text);
+      const v = pick(lang);
+      if (v) u.voice = v;
+      else if (lang === 'ar' && voices.length) toast('No Arabic voice found. See Settings → Voice.');
+      u.lang = v ? v.lang : (lang === 'ar' ? 'ar-SA' : 'en-US');
+      u.rate = lang === 'ar' ? Number(S.rate) || 0.8 : 0.95;
+      u.onend = u.onerror = () => clear(btn);
+      current = btn; btn.classList.add('playing');
+      // Small delay after cancel() avoids a Safari bug where the new utterance gets dropped
+      setTimeout(() => speechSynthesis.speak(u), 60);
+    }
+    return { play, stop };
+  })();
+
+  document.addEventListener('click', e => {
+    const b = e.target.closest('.spk');
+    if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    Speech.play(b);
+  }, true);
+
   // ---------- Tabs ----------
-  const TITLES = { today: 'Prayer Times', month: 'Monthly Times', tasbih: 'Tasbih', duas: 'Adhkar & Dua', settings: 'Settings' };
+  const TITLES = { today: 'Prayer Times', month: 'Monthly Times', tasbih: 'Tasbih', duas: 'Learn', settings: 'Settings' };
   function show(v) {
+    Speech.stop();
     document.querySelectorAll('.view').forEach(e => e.classList.toggle('active', e.id === 'v-' + v));
     document.querySelectorAll('nav.tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
     $('hdrTitle').textContent = TITLES[v];
@@ -586,6 +759,9 @@
     $('freeCount').textContent = T.free;
 
     const s = AFTER[T.step];
+    const ts = $('tapSpk');
+    if (ts.dataset.text !== s.ar) { if (ts.classList.contains('playing')) Speech.stop(); ts.dataset.text = s.ar; }
+    $('tapSpk').parentElement.style.display = T.done ? 'none' : 'block';
     $('tArabic').textContent = s.ar;
     $('tSay').textContent = s.say;
     $('tMean').textContent = s.mean;
@@ -596,7 +772,6 @@
     $('stepDots').innerHTML = AFTER.map((_, i) =>
       `<i class="${T.done || i < T.step ? 'done' : i === T.step ? 'cur' : ''}"></i>`).join('');
     $('doneBox').style.display = T.done ? 'block' : 'none';
-    $('tapBtn').style.display = T.done ? 'none' : 'block';
     $('stepDots').style.display = T.done ? 'none' : 'flex';
     document.querySelector('#seqBox .row').style.display = T.done ? 'none' : 'flex';
   }
@@ -632,16 +807,98 @@
   $('freeReset').onclick = () => { T.free = 0; saveT(); renderTasbih(); };
 
   // ---------- Duas ----------
-  const card = c => `<div class="dhikr">
-      <div class="top"><span class="title">${esc(c.title)}</span>${c.count ? `<span class="badge">× ${c.count}</span>` : ''}</div>
-      ${c.ar ? `<div class="ar">${c.ar}</div>` : ''}
+  const card = c => `<div class="dhikr${c.compact ? ' compact' : ''}">
+      ${(c.title || c.label || c.count) ? `<div class="top"><span class="title${c.title ? '' : ' lbl'}">${esc(c.title || c.label || '')}</span>${c.count ? `<span class="badge">× ${c.count}</span>` : ''}</div>` : ''}
+      ${c.ar ? `<div class="line">${spk('ar', c.ar)}<div class="ar">${c.ar}</div></div>` : ''}
       ${c.say ? `<div class="say">${esc(c.say)}</div>` : ''}
-      ${c.mean ? `<div class="mean">${esc(c.mean)}</div>` : ''}
+      ${c.mean ? `<div class="line" style="margin-top:4px">${spk('en', c.mean, true)}<div class="mean">${esc(c.mean)}</div></div>` : ''}
+      ${c.note ? `<div class="lnote">☝️ ${esc(c.note)}</div>` : ''}
       ${c.src ? `<div class="src">${esc(c.src)}</div>` : ''}
     </div>`;
   $('afterList').innerHTML = AFTER.map(card).join('');
   $('duaList').innerHTML = DUA_STEPS.map(card).join('');
+  $('verseBox').innerHTML = VERSE.map(card).join('');
   $('namesList').innerHTML = NAMES.map(card).join('');
+  $('exampleList').innerHTML = EXAMPLE.map(card).join('');
+  $('tapSpk').innerHTML = SPK_ICON;
+  $('testVoice').onclick = () => {
+    const tmp = document.createElement('button');
+    tmp.dataset.lang = 'ar'; tmp.dataset.text = 'سُبْحَانَ اللهِ، وَالْحَمْدُ لِلَّهِ، وَاللهُ أَكْبَرُ';
+    S.rate = Number($('rate').value);
+    Speech.play(tmp);
+  };
+
+  // ---------- Learn: tabs ----------
+  function showLearn(t) {
+    store.set('learnTab', t);
+    ['wudu', 'salah', 'duas'].forEach(x => {
+      $('learn-' + x).style.display = x === t ? 'block' : 'none';
+      $('lt-' + x).classList.toggle('on', x === t);
+    });
+    Speech.stop();
+  }
+  ['wudu', 'salah', 'duas'].forEach(x => { $('lt-' + x).onclick = () => showLearn(x); });
+
+  // ---------- Learn: Wudu ----------
+  const W = LEARN.WUDU;
+  $('learn-wudu').innerHTML = `
+    <div class="card"><h2>Before wudu</h2>${W.before.map(card).join('')}</div>
+    <div class="card"><h2>How to make wudu</h2>
+      ${W.steps.map((s, i) => `<div class="wstep"><div class="wnum">${i + 1}</div><div class="wbody">
+        <b>${esc(s.t)}</b><span>${esc(s.d)}</span>
+        <div class="tags"><span class="tag">${s.n === 1 ? 'Once' : s.n + ' times'}</span>${s.fard ? '<span class="tag fard">Required</span>' : ''}</div>
+      </div></div>`).join('')}
+      <p class="small muted" style="line-height:1.5; margin:10px 0 0">"Required" marks the parts that all four madhhabs agree are fard, from the verse below. Washing each part once is enough, and three times is the Sunnah. Some schools require more: the Hanbalis count rinsing the mouth and nose, and the Shafi'is and Hanbalis count the intention and doing the steps in order.</p>
+      ${card(W.verse)}
+    </div>
+    <div class="card"><h2>After wudu</h2>${W.after.map(card).join('')}<div class="tip">${esc(W.afterNote)}</div></div>
+    <div class="card"><h2>What breaks wudu</h2>
+      <ul class="clean small">${W.breaks.map(b => `<li>${esc(b)}</li>`).join('')}</ul>
+      <h3>When you need ghusl (a full shower) instead</h3>
+      <ul class="clean small">${W.ghusl.map(b => `<li>${esc(b)}</li>`).join('')}</ul>
+    </div>`;
+
+  // ---------- Learn: Salah step-by-step ----------
+  let SP = store.get('salahPos', { k: 'fajr', i: 0 });
+  $('stepListen').innerHTML = SPK_ICON + '<span>Listen to this step</span>';
+  function renderSalah(scroll) {
+    const p = LEARN.PRAYER_LIST.find(x => x.k === SP.k) || LEARN.PRAYER_LIST[0];
+    const steps = LEARN.buildPrayer(p.rakahs);
+    SP.i = Math.max(0, Math.min(SP.i, steps.length - 1));
+    const s = steps[SP.i];
+    $('prayerChips').innerHTML = LEARN.PRAYER_LIST.map(x =>
+      `<button data-k="${x.k}" class="${x.k === p.k ? 'on' : ''}">${x.en}<small>${x.rakahs}</small></button>`).join('');
+    $('stepRak').textContent = `${p.en} · Rak‘ah ${s.r} of ${p.rakahs}`;
+    $('stepNum').textContent = `Step ${SP.i + 1} of ${steps.length}`;
+    $('stepBar').style.width = ((SP.i + 1) / steps.length * 100) + '%';
+    $('stepFig').innerHTML = FIGURES[s.pose];
+    $('stepTitle').textContent = s.title;
+    $('stepNote').textContent = s.note || '';
+    if ($('stepListen').classList.contains('playing')) Speech.stop();
+    $('stepListen').dataset.text = s.lines.map(l => l.ar).join('، ');
+    $('stepLines').innerHTML = s.lines.map(l => card(Object.assign({}, l, { compact: true }))).join('');
+    $('stepPrev').disabled = SP.i === 0;
+    $('stepNext').textContent = s.done ? 'Start again ↺' : 'Next ›';
+    store.set('salahPos', SP);
+    if (scroll) {
+      const top = $('stepCard').getBoundingClientRect().top;
+      if (top < 0) window.scrollBy({ top: top - 10, behavior: 'smooth' });
+    }
+  }
+  $('prayerChips').addEventListener('click', e => {
+    const b = e.target.closest('button[data-k]');
+    if (b) { SP = { k: b.dataset.k, i: 0 }; renderSalah(true); }
+  });
+  $('stepPrev').onclick = () => { SP.i--; renderSalah(true); };
+  $('stepNext').onclick = () => {
+    const p = LEARN.PRAYER_LIST.find(x => x.k === SP.k) || LEARN.PRAYER_LIST[0];
+    const n = LEARN.buildPrayer(p.rakahs).length;
+    SP.i = SP.i >= n - 1 ? 0 : SP.i + 1;
+    if (SP.i === 0) toast('Taqabbal-Allaah — may Allah accept it');
+    renderSalah(true);
+  };
+  renderSalah();
+  showLearn(store.get('learnTab', 'salah'));
 
   // ---------- Settings ----------
   $('method').innerHTML = Object.entries(PrayTimes.METHODS).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('');
@@ -651,6 +908,7 @@
   function loadSettingsForm() {
     $('lat').value = S.lat; $('lng').value = S.lng; $('locName').value = S.name || '';
     $('method').value = S.method; $('asr').value = String(S.asr); $('h24').checked = !!S.h24;
+    $('rate').value = String(S.rate);
     PRAYERS.forEach(p => { $('adj-' + p.k).value = S.adjust[p.k] || 0; });
     $('locNow').textContent = `Currently: ${S.name || 'Custom location'} (${Number(S.lat).toFixed(4)}, ${Number(S.lng).toFixed(4)})`;
   }
@@ -659,6 +917,7 @@
     if (isNaN(lat) || isNaN(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) { toast('Check latitude/longitude'); return; }
     S.lat = lat; S.lng = lng; S.name = $('locName').value.trim();
     S.method = $('method').value; S.asr = Number($('asr').value); S.h24 = $('h24').checked;
+    S.rate = Number($('rate').value) || 0.8;
     PRAYERS.forEach(p => { S.adjust[p.k] = parseInt($('adj-' + p.k).value, 10) || 0; });
     store.set('settings', S);
     loadSettingsForm(); tick._key = null; tick(); renderDay();

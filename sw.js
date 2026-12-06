@@ -1,9 +1,11 @@
 // Offline support. Bump VERSION whenever you change any file so phones pick up the update.
-const VERSION = 'salah-v1';
+const VERSION = 'salah-v3';
 const FILES = [
   './',
   './index.html',
   './praytimes.js',
+  './figures.js',
+  './learn.js',
   './manifest.json',
   './icons/icon-180.png',
   './icons/icon-192.png',
