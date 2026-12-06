@@ -462,6 +462,7 @@
 
     <button class="btn gold" id="saveBtn" style="width:100%">Save settings</button>
     <p class="small muted" style="text-align:center; margin-top:16px">Times are calculated on your phone, so they work offline and update every day automatically.</p>
+    <p class="small muted" style="text-align:center; opacity:.6">App version 9</p>
   </section>
 </main>
 
@@ -996,26 +997,63 @@
     void el.offsetWidth; // restart the animation
     el.classList.add(dir > 0 ? 'slideL' : 'slideR');
   }
+  // Areas where a sideways gesture means something else (scrolling chips/table, typing, the tab bar)
+  const NO_SWIPE = '.chips, .tablewrap, input, select, textarea, nav.tabs';
+  function doSwipe(dir) {
+    const v = store.get('tab', 'today');
+    if (SWIPE[v] && SWIPE[v](dir) !== false) { Speech.stop(); slide(v, dir); }
+  }
+  // A clear sideways movement, not a scroll
+  const isSwipe = (dx, dy, dt) => Math.abs(dx) >= 50 && Math.abs(dx) >= Math.abs(dy) * 1.3 && dt <= 900;
+
+  // 1) Touch screens (iPhone, Android) – anywhere on the screen except the tab bar
   let swipe = null;
-  const mainEl = document.querySelector('main');
-  mainEl.addEventListener('touchstart', e => {
-    // Ignore multi-finger touches and areas that scroll sideways or take typing
-    if (e.touches.length !== 1 || e.target.closest('.chips, .tablewrap, input, select, textarea')) { swipe = null; return; }
+  document.addEventListener('touchstart', e => {
+    if (e.touches.length !== 1 || e.target.closest(NO_SWIPE)) { swipe = null; return; }
     const t = e.touches[0];
     swipe = { x: t.clientX, y: t.clientY, time: Date.now() };
   }, { passive: true });
-  mainEl.addEventListener('touchend', e => {
+  document.addEventListener('touchend', e => {
     if (!swipe) return;
     const t = e.changedTouches[0];
     const dx = t.clientX - swipe.x, dy = t.clientY - swipe.y, dt = Date.now() - swipe.time;
     swipe = null;
-    // Must be a clear sideways flick, not a scroll
-    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5 || dt > 700) return;
-    const v = store.get('tab', 'today');
-    const dir = dx < 0 ? 1 : -1;
-    if (SWIPE[v] && SWIPE[v](dir) !== false) { Speech.stop(); slide(v, dir); }
+    if (isSwipe(dx, dy, dt)) doSwipe(dx < 0 ? 1 : -1);
   }, { passive: true });
-  mainEl.addEventListener('touchcancel', () => { swipe = null; }, { passive: true });
+  document.addEventListener('touchcancel', () => { swipe = null; }, { passive: true });
+
+  // 2) Mouse – click and drag sideways
+  let drag = null;
+  document.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'mouse' || e.button !== 0 || e.target.closest(NO_SWIPE)) { drag = null; return; }
+    drag = { x: e.clientX, y: e.clientY, time: Date.now() };
+  });
+  document.addEventListener('pointerup', e => {
+    if (!drag || e.pointerType !== 'mouse') return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y, dt = Date.now() - drag.time;
+    drag = null;
+    if (isSwipe(dx, dy, dt)) {
+      // Don't let the drag also count as a click (e.g. on the tasbih counter)
+      const block = ev => { ev.stopPropagation(); ev.preventDefault(); };
+      document.addEventListener('click', block, { capture: true, once: true });
+      setTimeout(() => document.removeEventListener('click', block, { capture: true }), 50);
+      window.getSelection && window.getSelection().removeAllRanges();
+      doSwipe(dx < 0 ? 1 : -1);
+    }
+  });
+
+  // 3) Trackpad – two-finger swipe left/right
+  let wheelX = 0, wheelLock = 0, wheelReset;
+  document.addEventListener('wheel', e => {
+    if (e.target.closest(NO_SWIPE) || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+    if (Date.now() < wheelLock) return;
+    wheelX += e.deltaX;
+    clearTimeout(wheelReset); wheelReset = setTimeout(() => { wheelX = 0; }, 200);
+    if (Math.abs(wheelX) > 90) {
+      doSwipe(wheelX > 0 ? 1 : -1);
+      wheelX = 0; wheelLock = Date.now() + 700; // one move per gesture
+    }
+  }, { passive: true });
 
   // ---------- Settings ----------
   $('method').innerHTML = Object.entries(PrayTimes.METHODS).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('');
