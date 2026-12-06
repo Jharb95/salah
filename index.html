@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0f2a22">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Salah">
 <title>Salah</title>
 <link rel="manifest" href="manifest.json">
@@ -34,6 +34,8 @@
   /* The page scrolls inside #scroller (not the body) so iOS scroll bars can be hidden */
   html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
   #app { position: fixed; top: 0; left: 0; right: 0; bottom: 0; }
+  /* Solid strip behind the iPhone status bar so content doesn't scroll under the clock */
+  .statusbar-cover { position: absolute; top: 0; left: 0; right: 0; height: var(--safe-top); background: var(--bg); z-index: 9; }
   #scroller { position: absolute; inset: 0; overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch;
     overscroll-behavior-y: contain; padding-top: var(--safe-top); padding-bottom: calc(76px + var(--safe-bottom));
     scrollbar-width: none; }
@@ -145,7 +147,7 @@
 
   /* Tab bar */
   nav.tabs { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(15,42,34,.94); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-    border-top: 1px solid var(--line); display: flex; padding: 6px 4px max(8px, calc(var(--safe-bottom) - 4px)); z-index: 10; }
+    border-top: 1px solid var(--line); display: flex; padding: 6px 4px var(--nav-pad, max(8px, calc(var(--safe-bottom) - 4px))); z-index: 10; }
   nav.tabs button { flex: 1; background: none; border: 0; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; padding: 6px 0; }
   nav.tabs button svg { width: 24px; height: 24px; }
   nav.tabs button.on { color: var(--gold); }
@@ -214,6 +216,7 @@
 <body>
 
 <div id="app">
+<div class="statusbar-cover"></div>
 <div id="scroller">
 <header>
   <h1 id="hdrTitle">Prayer Times</h1>
@@ -471,7 +474,7 @@
 
     <button class="btn gold" id="saveBtn" style="width:100%">Save settings</button>
     <p class="small muted" style="text-align:center; margin-top:16px">Times are calculated on your phone, so they work offline and update every day automatically.</p>
-    <p class="small muted" style="text-align:center; opacity:.6">App version 12</p>
+    <p class="small muted" style="text-align:center; opacity:.6">App version 13</p>
   </section>
 </main>
 </div>
@@ -492,6 +495,32 @@
 
 <div class="toast" id="toast"></div>
 
+<script>
+  // iPhone home-screen app quirk: when the app draws under the status bar, iOS sometimes makes the
+  // app area shorter than the screen (by the status bar height). The strip below it can't be drawn into,
+  // and the home indicator sits in that strip, so the tab bar only needs a little room under its labels.
+  (function () {
+    function fitTabBar() {
+      const root = document.documentElement;
+      const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+      const standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+      const probe = document.createElement('div');
+      probe.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:env(safe-area-inset-top);visibility:hidden;pointer-events:none';
+      root.appendChild(probe);
+      const safeTop = probe.getBoundingClientRect().height;
+      probe.remove();
+      const portrait = matchMedia('(orientation: portrait)').matches;
+      const screenH = portrait ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
+      const shortened = ios && standalone && safeTop > 20 && window.innerHeight < screenH - 20;
+      if (shortened) root.style.setProperty('--nav-pad', '12px');
+      else root.style.removeProperty('--nav-pad');
+    }
+    fitTabBar();
+    addEventListener('resize', fitTabBar);
+    addEventListener('orientationchange', () => setTimeout(fitTabBar, 300));
+    addEventListener('pageshow', fitTabBar);
+  })();
+</script>
 <script src="praytimes.js"></script>
 <script src="figures.js"></script>
 <script src="learn.js"></script>
