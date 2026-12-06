@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f2a22">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Salah">
+<title>Salah</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<style>
+  :root {
+    --bg: #0f2a22;
+    --bg2: #143529;
+    --card: #1a4234;
+    --card2: #214d3e;
+    --gold: #e0b95b;
+    --gold-soft: rgba(224,185,91,.15);
+    --text: #f3efe4;
+    --muted: #a9bfb4;
+    --line: rgba(255,255,255,.08);
+    --arabic: "Geeza Pro", "Noto Naskh Arabic", "Amiri", "Traditional Arabic", serif;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased; }
+  body { min-height: 100vh; padding-top: var(--safe-top); padding-bottom: calc(76px + var(--safe-bottom)); }
+  header { padding: 18px 20px 6px; }
+  header h1 { margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -.3px; }
+  header .sub { color: var(--muted); font-size: 14px; margin-top: 4px; }
+  main { padding: 8px 16px 24px; max-width: 640px; margin: 0 auto; }
+  .view { display: none; }
+  .view.active { display: block; }
+  .card { background: var(--card); border-radius: 18px; padding: 16px; margin-bottom: 14px; border: 1px solid var(--line); }
+  .card h2 { margin: 0 0 10px; font-size: 18px; }
+  .card h3 { margin: 14px 0 6px; font-size: 15px; color: var(--gold); }
+  .muted { color: var(--muted); }
+  .small { font-size: 13px; }
+
+  /* Next prayer hero */
+  .hero { background: linear-gradient(145deg, #1f5240, #143529); text-align: center; padding: 22px 16px; }
+  .hero .label { color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: 1.2px; }
+  .hero .name { font-size: 30px; font-weight: 700; margin: 6px 0 0; }
+  .hero .name .ar { font-family: var(--arabic); color: var(--gold); font-size: 26px; margin-left: 8px; }
+  .hero .time { font-size: 18px; margin-top: 4px; }
+  .hero .count { font-size: 36px; font-weight: 300; font-variant-numeric: tabular-nums; margin-top: 10px; color: var(--gold); }
+
+  /* Day navigation */
+  .daynav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+  .daynav button { background: var(--card2); color: var(--text); border: 0; border-radius: 12px; width: 44px; height: 44px; font-size: 20px; }
+  .daynav .d { text-align: center; flex: 1; }
+  .daynav .d .g { font-weight: 600; }
+  .daynav .d .h { color: var(--gold); font-size: 13px; margin-top: 2px; }
+  .daynav input[type=date] { background: transparent; color: var(--muted); border: 0; font-size: 13px; margin-top: 2px; text-align: center; }
+  .todaybtn { display: block; margin: 0 auto 10px; background: none; border: 1px solid var(--gold); color: var(--gold); border-radius: 999px; padding: 6px 14px; font-size: 13px; }
+
+  .times { list-style: none; margin: 0; padding: 0; }
+  .times li { display: flex; align-items: center; justify-content: space-between; padding: 14px 6px; border-bottom: 1px solid var(--line); font-size: 17px; }
+  .times li:last-child { border-bottom: 0; }
+  .times li .n { display: flex; align-items: baseline; gap: 10px; }
+  .times li .ar { font-family: var(--arabic); color: var(--muted); font-size: 17px; }
+  .times li .t { font-variant-numeric: tabular-nums; font-weight: 600; }
+  .times li.sun { color: var(--muted); font-size: 15px; }
+  .times li.sun .t { font-weight: 400; }
+  .times li.next { background: var(--gold-soft); border-radius: 12px; border-bottom-color: transparent; }
+  .times li.next .t, .times li.next .n span:first-child { color: var(--gold); }
+
+  /* Month table */
+  .monthbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .monthbar button { background: var(--card2); color: var(--text); border: 0; border-radius: 12px; width: 44px; height: 44px; font-size: 20px; }
+  .monthbar .m { font-weight: 600; font-size: 17px; text-align: center; }
+  .tablewrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+  th, td { padding: 8px 4px; text-align: center; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th { color: var(--gold); font-weight: 600; position: sticky; top: 0; background: var(--card); }
+  td:first-child { text-align: left; color: var(--muted); }
+  tr.today td { background: var(--gold-soft); color: var(--text); font-weight: 600; }
+  td.sunc { color: var(--muted); }
+
+  /* Tasbih */
+  .seg { display: flex; background: var(--bg2); border-radius: 12px; padding: 4px; margin-bottom: 14px; }
+  .seg button { flex: 1; border: 0; background: none; color: var(--muted); padding: 10px; border-radius: 9px; font-size: 14px; font-weight: 600; }
+  .seg button.on { background: var(--card2); color: var(--text); }
+  .tap { width: 100%; border: 0; border-radius: 24px; background: linear-gradient(160deg, #24594a, #173d31); color: var(--text);
+    padding: 26px 16px 22px; text-align: center; user-select: none; -webkit-user-select: none; touch-action: manipulation; transition: transform .06s; }
+  .tap:active { transform: scale(.985); }
+  .tap .ar { font-family: var(--arabic); font-size: 32px; line-height: 1.7; color: var(--gold); direction: rtl; }
+  .tap .say { font-size: 19px; font-weight: 600; margin-top: 6px; }
+  .tap .mean { color: var(--muted); font-size: 14px; margin-top: 4px; }
+  .ring { position: relative; width: 170px; height: 170px; margin: 18px auto 6px; }
+  .ring svg { transform: rotate(-90deg); }
+  .ring .num { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .ring .num b { font-size: 48px; font-weight: 300; font-variant-numeric: tabular-nums; }
+  .ring .num span { color: var(--muted); font-size: 14px; }
+  .tap .hint { color: var(--muted); font-size: 12px; margin-top: 6px; }
+  .steps { display: flex; gap: 6px; justify-content: center; margin: 14px 0 4px; flex-wrap: wrap; }
+  .steps i { width: 10px; height: 10px; border-radius: 50%; background: var(--card2); display: inline-block; }
+  .steps i.done { background: var(--gold); }
+  .steps i.cur { background: var(--text); }
+  .row { display: flex; gap: 10px; margin-top: 12px; }
+  .btn { flex: 1; border: 0; border-radius: 14px; padding: 13px; font-size: 15px; font-weight: 600; background: var(--card2); color: var(--text); }
+  .btn.gold { background: var(--gold); color: #1b1b1b; }
+  .done-msg { text-align: center; padding: 16px 8px 4px; }
+  .done-msg .ar { font-family: var(--arabic); color: var(--gold); font-size: 26px; }
+
+  /* Dhikr / dua cards */
+  .dhikr { background: var(--bg2); border-radius: 14px; padding: 14px; margin: 10px 0; }
+  .dhikr .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+  .dhikr .title { font-weight: 600; font-size: 15px; }
+  .badge { background: var(--gold-soft); color: var(--gold); border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .dhikr .ar { font-family: var(--arabic); font-size: 25px; line-height: 1.9; direction: rtl; text-align: right; margin: 6px 0; }
+  .dhikr .say { font-size: 16px; font-weight: 600; color: var(--gold); margin: 4px 0; }
+  .dhikr .say::before { content: "Say: "; color: var(--muted); font-weight: 400; }
+  .dhikr .mean { font-size: 14px; color: var(--text); opacity: .9; }
+  .dhikr .src { font-size: 12px; color: var(--muted); margin-top: 8px; }
+  ol.clean, ul.clean { padding-left: 20px; margin: 6px 0; line-height: 1.55; }
+  ol.clean li, ul.clean li { margin-bottom: 4px; }
+  .tip { background: var(--gold-soft); border-left: 3px solid var(--gold); border-radius: 10px; padding: 10px 12px; font-size: 14px; line-height: 1.5; }
+
+  /* Settings */
+  label.f { display: block; font-size: 13px; color: var(--muted); margin: 12px 0 6px; }
+  select, input[type=number], input[type=text] { width: 100%; background: var(--bg2); color: var(--text); border: 1px solid var(--line);
+    border-radius: 12px; padding: 12px; font-size: 16px; -webkit-appearance: none; appearance: none; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .grid3 label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 4px; }
+  .grid3 input { padding: 10px; text-align: center; }
+  .switch { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; }
+  .switch input { width: 22px; height: 22px; accent-color: var(--gold); }
+  .status { font-size: 13px; color: var(--gold); margin-top: 8px; min-height: 18px; }
+
+  /* Tab bar */
+  nav.tabs { position: fixed; left: 0; right: 0; bottom: 0; background: rgba(15,42,34,.94); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border-top: 1px solid var(--line); display: flex; padding: 6px 4px calc(6px + var(--safe-bottom)); z-index: 10; }
+  nav.tabs button { flex: 1; background: none; border: 0; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; padding: 6px 0; }
+  nav.tabs button svg { width: 24px; height: 24px; }
+  nav.tabs button.on { color: var(--gold); }
+  .toast { position: fixed; left: 50%; bottom: calc(92px + var(--safe-bottom)); transform: translateX(-50%) translateY(20px); background: var(--gold); color: #1b1b1b;
+    padding: 10px 16px; border-radius: 999px; font-size: 14px; font-weight: 600; opacity: 0; transition: all .25s; pointer-events: none; z-index: 20; white-space: nowrap; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1 id="hdrTitle">Prayer Times</h1>
+  <div class="sub" id="hdrSub"></div>
+</header>
+
+<main>
+  <!-- TODAY -->
+  <section class="view active" id="v-today">
+    <div class="card hero">
+      <div class="label">Next prayer</div>
+      <div class="name"><span id="nextName">—</span><span class="ar" id="nextAr"></span></div>
+      <div class="time" id="nextTime"></div>
+      <div class="count" id="nextCount">--:--:--</div>
+    </div>
+
+    <div class="card">
+      <div class="daynav">
+        <button id="prevDay" aria-label="Previous day">‹</button>
+        <div class="d">
+          <div class="g" id="dayG"></div>
+          <div class="h" id="dayH"></div>
+          <input type="date" id="datePick" aria-label="Pick a date">
+        </div>
+        <button id="nextDay" aria-label="Next day">›</button>
+      </div>
+      <button class="todaybtn" id="goToday" style="display:none">Back to today</button>
+      <ul class="times" id="timesList"></ul>
+    </div>
+    <p class="muted small" style="text-align:center" id="methodNote"></p>
+  </section>
+
+  <!-- MONTH -->
+  <section class="view" id="v-month">
+    <div class="card">
+      <div class="monthbar">
+        <button id="prevMonth" aria-label="Previous month">‹</button>
+        <div class="m" id="monthTitle"></div>
+        <button id="nextMonth" aria-label="Next month">›</button>
+      </div>
+      <div class="tablewrap"><table id="monthTable"></table></div>
+    </div>
+  </section>
+
+  <!-- TASBIH -->
+  <section class="view" id="v-tasbih">
+    <div class="seg">
+      <button id="modeSeq" class="on">After prayer</button>
+      <button id="modeFree">Free count</button>
+    </div>
+
+    <div id="seqBox">
+      <button class="tap" id="tapBtn">
+        <div class="ar" id="tArabic"></div>
+        <div class="say" id="tSay"></div>
+        <div class="mean" id="tMean"></div>
+        <div class="ring">
+          <svg width="170" height="170" viewBox="0 0 170 170">
+            <circle cx="85" cy="85" r="76" stroke="rgba(255,255,255,.1)" stroke-width="10" fill="none"/>
+            <circle id="ringArc" cx="85" cy="85" r="76" stroke="#e0b95b" stroke-width="10" fill="none" stroke-linecap="round"
+              stroke-dasharray="477.5" stroke-dashoffset="477.5"/>
+          </svg>
+          <div class="num"><b id="tCount">0</b><span id="tOf">of 3</span></div>
+        </div>
+        <div class="hint">Tap anywhere on this card to count</div>
+      </button>
+      <div class="steps" id="stepDots"></div>
+      <div class="row">
+        <button class="btn" id="undoBtn">Undo</button>
+        <button class="btn" id="skipBtn">Next ›</button>
+        <button class="btn" id="resetBtn">Reset</button>
+      </div>
+      <div class="card done-msg" id="doneBox" style="display:none; margin-top:14px">
+        <div class="ar">تَقَبَّلَ اللهُ</div>
+        <div style="font-weight:600; margin-top:6px">Taqabbal-Allaah</div>
+        <div class="muted small" style="margin-top:4px">May Allah accept it from you.</div>
+        <button class="btn gold" id="againBtn" style="margin-top:14px; width:100%">Start again</button>
+      </div>
+    </div>
+
+    <div id="freeBox" style="display:none">
+      <button class="tap" id="freeTap">
+        <div class="say">Free counter</div>
+        <div class="mean">Use for any dhikr</div>
+        <div class="ring"><div class="num"><b id="freeCount">0</b><span>count</span></div></div>
+        <div class="hint">Tap anywhere on this card to count</div>
+      </button>
+      <div class="row">
+        <button class="btn" id="freeUndo">Undo</button>
+        <button class="btn" id="freeReset">Reset</button>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h2>Counting on your fingers</h2>
+      <p class="small" style="line-height:1.55; margin:0 0 8px">The Sunnah is to count tasbih on the fingers of your <b>right hand</b>.</p>
+      <ul class="clean small">
+        <li>Each finger has 3 segments, so one hand gives you <b>15 counts</b> (5 fingers × 3).</li>
+        <li>Touch each segment with your thumb. Start at the base or the tip of your pinky.</li>
+        <li>For 33: go through your hand <b>twice</b> (30), then <b>3 more</b>.</li>
+        <li>Prayer beads are allowed by most scholars, but fingers follow the Sunnah more closely.</li>
+      </ul>
+      <div class="src small muted">Abdullah ibn Amr saw the Prophet ﷺ counting tasbih on his right hand. Sunan Abi Dawud 1502 (sahih, al-Albani)</div>
+    </div>
+  </section>
+
+  <!-- DUAS -->
+  <section class="view" id="v-duas">
+    <div class="card">
+      <h2>Pronunciation tips</h2>
+      <ul class="clean small">
+        <li><b>aa, ee, oo</b> = hold the vowel longer (Allaah, Raheem, Ghafoor)</li>
+        <li><b>gh</b> = a soft gargle in the throat, like the French "r"</li>
+        <li><b>kh</b> = rough throat sound, like "Bach"</li>
+        <li><b>dh</b> = "th" as in "this"</li>
+        <li><b>'</b> = a short catch in the throat (the letter 'ayn)</li>
+        <li><b>h</b> in Rahmaan, Subhaan, Hamd = a strong breathy "h" from the throat</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>After every fard prayer</h2>
+      <div id="afterList"></div>
+    </div>
+
+    <div class="card">
+      <h2>How to start your dua</h2>
+      <div class="tip">The Prophet ﷺ heard a man make dua without praising Allah or sending blessings, and said <i>"He made haste."</i> He taught: first praise Allah, then send blessings on the Prophet ﷺ, then ask for whatever you wish.
+        <div class="src small muted" style="margin-top:6px">Jami' at-Tirmidhi 3477, Sunan Abi Dawud 1481 (authentic)</div></div>
+      <div id="duaList"></div>
+    </div>
+
+    <div class="card">
+      <h2>Call on Allah by His names</h2>
+      <div class="dhikr">
+        <div class="ar">وَلِلَّهِ ٱلْأَسْمَآءُ ٱلْحُسْنَىٰ فَٱدْعُوهُ بِهَا</div>
+        <div class="say">Wa lillaahil-asmaa-ul-husnaa fad'oohu bihaa</div>
+        <div class="mean">"And to Allah belong the best names, so invoke Him by them."</div>
+        <div class="src">Quran, Al-A'raf 7:180 (Sahih International)</div>
+      </div>
+      <p class="small muted" style="margin:6px 0 0">Pick the name that fits what you're asking for:</p>
+      <div id="namesList"></div>
+    </div>
+
+    <div class="card">
+      <h2>Example dua</h2>
+      <div class="dhikr">
+        <div class="say">Al-hamdu lillaahi rabbil-'aalameen. Yaa Rahmaanu, yaa Raheem. Allaahumma salli 'alaa Muhammadin wa 'alaa aali Muhammad.</div>
+        <div class="mean" style="margin-top:8px">"O Allah, protect my son, bless my family, and forgive me…"</div>
+        <div class="say" style="margin-top:8px">Allaahumma salli 'alaa Muhammad. Aameen.</div>
+        <div class="src">Ask for what you need in any language, including English.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Manners of dua</h2>
+      <ul class="clean small">
+        <li>Raise your hands with your palms up.</li>
+        <li>Face the qibla if you can.</li>
+        <li>Be in wudu if possible. It isn't required for dua.</li>
+        <li>Be specific, and ask with certainty that Allah hears you.</li>
+        <li>Don't rush. Repeat your requests, and be patient if the answer doesn't come right away.</li>
+        <li>End with salawat on the Prophet ﷺ and "Aameen".</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section class="view" id="v-settings">
+    <div class="card">
+      <h2>Location</h2>
+      <div class="muted small" id="locNow"></div>
+      <button class="btn gold" id="useGps" style="width:100%; margin-top:12px">Use my current location</button>
+      <div class="status" id="gpsStatus"></div>
+      <label class="f">Location name</label>
+      <input type="text" id="locName" placeholder="e.g. Clifton, NJ">
+      <div class="grid2">
+        <div><label class="f">Latitude</label><input type="number" step="any" id="lat" inputmode="decimal"></div>
+        <div><label class="f">Longitude</label><input type="number" step="any" id="lng" inputmode="decimal"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Calculation</h2>
+      <label class="f">Method</label>
+      <select id="method"></select>
+      <label class="f">Asr time</label>
+      <select id="asr">
+        <option value="1">Standard (Shafi'i, Maliki, Hanbali)</option>
+        <option value="2">Hanafi (later Asr)</option>
+      </select>
+      <div class="switch"><span>Use 24-hour time</span><input type="checkbox" id="h24"></div>
+    </div>
+
+    <div class="card">
+      <h2>Adjust to your masjid</h2>
+      <p class="small muted" style="margin:0 0 10px">Add or subtract minutes if your local masjid's times are a little different.</p>
+      <div class="grid3" id="adjGrid"></div>
+    </div>
+
+    <button class="btn gold" id="saveBtn" style="width:100%">Save settings</button>
+    <p class="small muted" style="text-align:center; margin-top:16px">Times are calculated on your phone, so they work offline and update every day automatically.</p>
+  </section>
+</main>
+
+<nav class="tabs">
+  <button data-v="today" class="on">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Today</button>
+  <button data-v="month">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Month</button>
+  <button data-v="tasbih">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4.5" r="1.6"/><circle cx="17.3" cy="6.7" r="1.6"/><circle cx="19.5" cy="12" r="1.6"/><circle cx="17.3" cy="17.3" r="1.6"/><circle cx="6.7" cy="6.7" r="1.6"/><circle cx="4.5" cy="12" r="1.6"/><circle cx="6.7" cy="17.3" r="1.6"/><path d="M12 18v4"/></svg>Tasbih</button>
+  <button data-v="duas">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M8 7h7M8 11h5"/></svg>Duas</button>
+  <button data-v="settings">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<script src="praytimes.js"></script>
+<script>
+(() => {
+  // ---------- Content ----------
+  const PRAYERS = [
+    { k: 'fajr',    en: 'Fajr',    ar: 'الفجر' },
+    { k: 'sunrise', en: 'Sunrise', ar: 'الشروق', sun: true },
+    { k: 'dhuhr',   en: 'Dhuhr',   ar: 'الظهر' },
+    { k: 'asr',     en: 'Asr',     ar: 'العصر' },
+    { k: 'maghrib', en: 'Maghrib', ar: 'المغرب' },
+    { k: 'isha',    en: 'Isha',    ar: 'العشاء' },
+  ];
+  const FARD = PRAYERS.filter(p => !p.sun);
+
+  const AFTER = [
+    { title: 'Seek forgiveness', count: 3,
+      ar: 'أَسْتَغْفِرُ اللهَ',
+      say: 'Astagh-firul-laah',
+      mean: 'I seek Allah’s forgiveness.',
+      src: 'Sahih Muslim 591' },
+    { title: 'Dua of peace', count: 1,
+      ar: 'اللَّهُمَّ أَنْتَ السَّلَامُ وَمِنْكَ السَّلَامُ، تَبَارَكْتَ يَا ذَا الْجَلَالِ وَالْإِكْرَامِ',
+      say: 'Allaahumma antas-salaam, wa minkas-salaam, tabaarakta yaa dhal-jalaali wal-ikraam',
+      mean: 'O Allah, You are Peace and from You comes peace. Blessed are You, O Owner of majesty and honor.',
+      src: 'Sahih Muslim 591' },
+    { title: 'SubhanAllah', count: 33,
+      ar: 'سُبْحَانَ اللهِ',
+      say: 'Sub-haan-Allaah',
+      mean: 'Glory be to Allah.',
+      src: 'Sahih Muslim 597' },
+    { title: 'Alhamdulillah', count: 33,
+      ar: 'الْحَمْدُ لِلَّهِ',
+      say: 'Al-hamdu lil-laah',
+      mean: 'All praise is for Allah.',
+      src: 'Sahih Muslim 597' },
+    { title: 'Allahu Akbar', count: 33,
+      ar: 'اللهُ أَكْبَرُ',
+      say: 'Allaahu akbar',
+      mean: 'Allah is the Greatest.',
+      src: 'Sahih Muslim 597' },
+    { title: 'Complete the 100', count: 1,
+      ar: 'لَا إِلَٰهَ إِلَّا اللهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ، وَهُوَ عَلَىٰ كُلِّ شَيْءٍ قَدِيرٌ',
+      say: 'Laa ilaaha illal-laahu wahdahu laa shareeka lah, lahul-mulku wa lahul-hamd, wa huwa ‘alaa kulli shay-in qadeer',
+      mean: 'There is no god but Allah alone, with no partner. His is the dominion and His is the praise, and He has power over all things.',
+      src: 'Sahih Muslim 597: whoever says this after every prayer will have his sins forgiven, even if they are like the foam of the sea.' },
+  ];
+
+  const DUA_STEPS = [
+    { title: '1. Praise Allah',
+      ar: 'الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ',
+      say: 'Al-hamdu lil-laahi rabbil-‘aalameen',
+      mean: 'All praise is for Allah, Lord of the worlds.' },
+    { title: '2. Send blessings on the Prophet ﷺ',
+      ar: 'اللَّهُمَّ صَلِّ عَلَىٰ مُحَمَّدٍ وَعَلَىٰ آلِ مُحَمَّدٍ',
+      say: 'Allaahumma salli ‘alaa Muhammadin wa ‘alaa aali Muhammad',
+      mean: 'O Allah, send blessings on Muhammad and the family of Muhammad.',
+      src: 'You can also use the full salawat you say in the tashahhud.' },
+    { title: '3. Ask for what you need',
+      mean: 'Ask in any language, including English. Be specific, and ask with certainty that Allah hears you.' },
+    { title: '4. Close the same way',
+      ar: 'اللَّهُمَّ صَلِّ عَلَىٰ مُحَمَّدٍ ... آمِين',
+      say: 'Allaahumma salli ‘alaa Muhammad … Aameen',
+      mean: 'Send salawat again, then say Aameen.' },
+  ];
+
+  const NAMES = [
+    { title: 'For mercy', ar: 'يَا رَحْمَٰنُ يَا رَحِيمُ', say: 'Yaa Rahmaanu, yaa Raheem', mean: 'O Most Gracious, O Most Merciful' },
+    { title: 'For forgiveness', ar: 'يَا غَفُورُ', say: 'Yaa Ghafoor', mean: 'O Most Forgiving' },
+    { title: 'For provision', ar: 'يَا رَزَّاقُ', say: 'Yaa Razzaaq', mean: 'O Provider' },
+  ];
+
+  // ---------- Helpers ----------
+  const $ = id => document.getElementById(id);
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+  };
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  const DEFAULTS = {
+    lat: 40.8584, lng: -74.1638, name: 'Clifton, NJ',
+    method: 'ISNA', asr: 1, h24: false,
+    adjust: { fajr: 0, sunrise: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 },
+  };
+  let S = Object.assign({}, DEFAULTS, store.get('settings', {}));
+  S.adjust = Object.assign({}, DEFAULTS.adjust, S.adjust || {});
+
+  const ymd = d => ({ y: d.getFullYear(), m: d.getMonth() + 1, d: d.getDate() });
+  const addDays = (d, n) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); return x; };
+  const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  const startOfToday = () => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); };
+
+  function timesFor(date) {
+    const { y, m, d } = ymd(date);
+    return PrayTimes.getTimes(y, m, d, { lat: S.lat, lng: S.lng, method: S.method, asrFactor: Number(S.asr), adjust: S.adjust });
+  }
+  function fmt(t) {
+    if (!t) return '--:--';
+    return t.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12: !S.h24 });
+  }
+  function fmtShort(t) {
+    if (!t) return '--';
+    if (S.h24) return t.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+    return t.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12: true }).replace(/\s?[AP]M/i, '');
+  }
+  function hijri(date) {
+    try {
+      return new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric' }).format(date);
+    } catch { return ''; }
+  }
+  function toast(msg) {
+    const t = $('toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 1800);
+  }
+  function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch {} }
+
+  // ---------- Tabs ----------
+  const TITLES = { today: 'Prayer Times', month: 'Monthly Times', tasbih: 'Tasbih', duas: 'Adhkar & Dua', settings: 'Settings' };
+  function show(v) {
+    document.querySelectorAll('.view').forEach(e => e.classList.toggle('active', e.id === 'v-' + v));
+    document.querySelectorAll('nav.tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+    $('hdrTitle').textContent = TITLES[v];
+    if (v === 'month') renderMonth();
+    window.scrollTo(0, 0);
+    store.set('tab', v);
+  }
+  document.querySelectorAll('nav.tabs button').forEach(b => b.addEventListener('click', () => show(b.dataset.v)));
+
+  // ---------- Today ----------
+  let viewDate = startOfToday();
+
+  function nextPrayer(now) {
+    const today = timesFor(now);
+    for (const p of FARD) if (today[p.k] && today[p.k] > now) return { p, t: today[p.k] };
+    const tm = timesFor(addDays(now, 1));
+    return { p: FARD[0], t: tm.fajr };
+  }
+
+  function renderDay() {
+    const now = new Date();
+    const t = timesFor(viewDate);
+    const isToday = sameDay(viewDate, now);
+    $('dayG').textContent = viewDate.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+    $('dayH').textContent = hijri(viewDate);
+    const { y, m, d } = ymd(viewDate);
+    $('datePick').value = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    $('goToday').style.display = isToday ? 'none' : 'block';
+
+    const np = isToday ? nextPrayer(now) : null;
+    $('timesList').innerHTML = PRAYERS.map(p => {
+      const cls = [p.sun ? 'sun' : '', np && sameDay(np.t, viewDate) && np.p.k === p.k ? 'next' : ''].join(' ');
+      return `<li class="${cls}"><span class="n"><span>${p.en}</span><span class="ar">${p.ar}</span></span><span class="t">${fmt(t[p.k])}</span></li>`;
+    }).join('');
+    $('hdrSub').textContent = S.name || `${S.lat.toFixed(3)}, ${S.lng.toFixed(3)}`;
+    $('methodNote').textContent = `${PrayTimes.METHODS[S.method].name} · Asr: ${Number(S.asr) === 2 ? 'Hanafi' : 'Standard'}`;
+  }
+
+  function tick() {
+    const now = new Date();
+    const np = nextPrayer(now);
+    $('nextName').textContent = np.p.en;
+    $('nextAr').textContent = np.p.ar;
+    $('nextTime').textContent = (sameDay(np.t, now) ? 'Today at ' : 'Tomorrow at ') + fmt(np.t);
+    let s = Math.max(0, Math.floor((np.t - now) / 1000));
+    const h = Math.floor(s / 3600); s -= h * 3600;
+    const mi = Math.floor(s / 60); s -= mi * 60;
+    $('nextCount').textContent = `${h}:${String(mi).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    // Roll over at midnight / after a prayer passes
+    const key = now.toDateString() + np.p.k;
+    if (tick._key !== key) {
+      if (tick._key && tick._wasToday) viewDate = startOfToday();
+      tick._key = key; renderDay();
+    }
+    tick._wasToday = sameDay(viewDate, now);
+  }
+
+  $('prevDay').onclick = () => { viewDate = addDays(viewDate, -1); renderDay(); };
+  $('nextDay').onclick = () => { viewDate = addDays(viewDate, 1); renderDay(); };
+  $('goToday').onclick = () => { viewDate = startOfToday(); renderDay(); };
+  $('datePick').onchange = e => {
+    const [y, m, d] = e.target.value.split('-').map(Number);
+    if (y && m && d) { viewDate = new Date(y, m - 1, d); renderDay(); }
+  };
+
+  // ---------- Month ----------
+  let monthDate = new Date(startOfToday().getFullYear(), startOfToday().getMonth(), 1);
+  function renderMonth() {
+    $('monthTitle').textContent = monthDate.toLocaleDateString([], { month: 'long', year: 'numeric' });
+    const today = new Date();
+    const days = new Date(monthDate.getFullYear(), monthDate.getMonth() + 1, 0).getDate();
+    let html = '<tr><th>Day</th><th>Fajr</th><th>Sunrise</th><th>Dhuhr</th><th>Asr</th><th>Maghrib</th><th>Isha</th></tr>';
+    for (let i = 1; i <= days; i++) {
+      const d = new Date(monthDate.getFullYear(), monthDate.getMonth(), i);
+      const t = timesFor(d);
+      const lbl = d.toLocaleDateString([], { weekday: 'short' }) + ' ' + i;
+      html += `<tr class="${sameDay(d, today) ? 'today' : ''}" id="${sameDay(d, today) ? 'todayRow' : ''}"><td>${lbl}</td>` +
+        PRAYERS.map(p => `<td class="${p.sun ? 'sunc' : ''}">${fmtShort(t[p.k])}</td>`).join('') + '</tr>';
+    }
+    $('monthTable').innerHTML = html;
+    const r = $('todayRow'); if (r) setTimeout(() => r.scrollIntoView({ block: 'center' }), 50);
+  }
+  $('prevMonth').onclick = () => { monthDate = new Date(monthDate.getFullYear(), monthDate.getMonth() - 1, 1); renderMonth(); };
+  $('nextMonth').onclick = () => { monthDate = new Date(monthDate.getFullYear(), monthDate.getMonth() + 1, 1); renderMonth(); };
+
+  // ---------- Tasbih ----------
+  let T = store.get('tasbih', { step: 0, count: 0, done: false, free: 0, mode: 'seq' });
+  const CIRC = 2 * Math.PI * 76;
+
+  function saveT() { store.set('tasbih', T); }
+  function renderTasbih() {
+    const seq = T.mode === 'seq';
+    $('modeSeq').classList.toggle('on', seq);
+    $('modeFree').classList.toggle('on', !seq);
+    $('seqBox').style.display = seq ? 'block' : 'none';
+    $('freeBox').style.display = seq ? 'none' : 'block';
+    $('freeCount').textContent = T.free;
+
+    const s = AFTER[T.step];
+    $('tArabic').textContent = s.ar;
+    $('tSay').textContent = s.say;
+    $('tMean').textContent = s.mean;
+    $('tCount').textContent = T.count;
+    $('tOf').textContent = 'of ' + s.count;
+    $('ringArc').setAttribute('stroke-dasharray', CIRC);
+    $('ringArc').setAttribute('stroke-dashoffset', CIRC * (1 - T.count / s.count));
+    $('stepDots').innerHTML = AFTER.map((_, i) =>
+      `<i class="${T.done || i < T.step ? 'done' : i === T.step ? 'cur' : ''}"></i>`).join('');
+    $('doneBox').style.display = T.done ? 'block' : 'none';
+    $('tapBtn').style.display = T.done ? 'none' : 'block';
+    $('stepDots').style.display = T.done ? 'none' : 'flex';
+    document.querySelector('#seqBox .row').style.display = T.done ? 'none' : 'flex';
+  }
+  function advance() {
+    if (T.step < AFTER.length - 1) {
+      T.step++; T.count = 0;
+      toast('Next: ' + AFTER[T.step].title);
+    } else {
+      T.done = true;
+    }
+  }
+  $('tapBtn').addEventListener('click', () => {
+    if (T.done) return;
+    const s = AFTER[T.step];
+    T.count++;
+    buzz(12);
+    if (T.count >= s.count) { buzz([30, 40, 30]); setTimeout(() => { advance(); saveT(); renderTasbih(); }, 280); }
+    saveT(); renderTasbih();
+  });
+  $('undoBtn').onclick = () => {
+    if (T.count > 0) T.count--;
+    else if (T.step > 0) { T.step--; T.count = AFTER[T.step].count - 1; }
+    saveT(); renderTasbih();
+  };
+  $('skipBtn').onclick = () => { advance(); saveT(); renderTasbih(); };
+  const resetSeq = () => { T.step = 0; T.count = 0; T.done = false; saveT(); renderTasbih(); };
+  $('resetBtn').onclick = resetSeq;
+  $('againBtn').onclick = resetSeq;
+  $('modeSeq').onclick = () => { T.mode = 'seq'; saveT(); renderTasbih(); };
+  $('modeFree').onclick = () => { T.mode = 'free'; saveT(); renderTasbih(); };
+  $('freeTap').onclick = () => { T.free++; buzz(12); if (T.free % 33 === 0) { buzz([30, 40, 30]); toast(T.free + ' ✓'); } saveT(); renderTasbih(); };
+  $('freeUndo').onclick = () => { if (T.free > 0) T.free--; saveT(); renderTasbih(); };
+  $('freeReset').onclick = () => { T.free = 0; saveT(); renderTasbih(); };
+
+  // ---------- Duas ----------
+  const card = c => `<div class="dhikr">
+      <div class="top"><span class="title">${esc(c.title)}</span>${c.count ? `<span class="badge">× ${c.count}</span>` : ''}</div>
+      ${c.ar ? `<div class="ar">${c.ar}</div>` : ''}
+      ${c.say ? `<div class="say">${esc(c.say)}</div>` : ''}
+      ${c.mean ? `<div class="mean">${esc(c.mean)}</div>` : ''}
+      ${c.src ? `<div class="src">${esc(c.src)}</div>` : ''}
+    </div>`;
+  $('afterList').innerHTML = AFTER.map(card).join('');
+  $('duaList').innerHTML = DUA_STEPS.map(card).join('');
+  $('namesList').innerHTML = NAMES.map(card).join('');
+
+  // ---------- Settings ----------
+  $('method').innerHTML = Object.entries(PrayTimes.METHODS).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('');
+  $('adjGrid').innerHTML = PRAYERS.map(p =>
+    `<div><label>${p.en}</label><input type="number" inputmode="numeric" id="adj-${p.k}" step="1"></div>`).join('');
+
+  function loadSettingsForm() {
+    $('lat').value = S.lat; $('lng').value = S.lng; $('locName').value = S.name || '';
+    $('method').value = S.method; $('asr').value = String(S.asr); $('h24').checked = !!S.h24;
+    PRAYERS.forEach(p => { $('adj-' + p.k).value = S.adjust[p.k] || 0; });
+    $('locNow').textContent = `Currently: ${S.name || 'Custom location'} (${Number(S.lat).toFixed(4)}, ${Number(S.lng).toFixed(4)})`;
+  }
+  $('saveBtn').onclick = () => {
+    const lat = parseFloat($('lat').value), lng = parseFloat($('lng').value);
+    if (isNaN(lat) || isNaN(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) { toast('Check latitude/longitude'); return; }
+    S.lat = lat; S.lng = lng; S.name = $('locName').value.trim();
+    S.method = $('method').value; S.asr = Number($('asr').value); S.h24 = $('h24').checked;
+    PRAYERS.forEach(p => { S.adjust[p.k] = parseInt($('adj-' + p.k).value, 10) || 0; });
+    store.set('settings', S);
+    loadSettingsForm(); tick._key = null; tick(); renderDay();
+    toast('Saved');
+  };
+  $('useGps').onclick = () => {
+    if (!navigator.geolocation) { $('gpsStatus').textContent = 'Location isn’t available on this device.'; return; }
+    $('gpsStatus').textContent = 'Getting your location…';
+    navigator.geolocation.getCurrentPosition(pos => {
+      $('lat').value = pos.coords.latitude.toFixed(4);
+      $('lng').value = pos.coords.longitude.toFixed(4);
+      $('locName').value = 'My location';
+      $('gpsStatus').textContent = 'Found it. Tap "Save settings" to use it.';
+    }, err => {
+      $('gpsStatus').textContent = 'Couldn’t get location (' + err.message + '). You can type it in below.';
+    }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 });
+  };
+
+  // ---------- Start ----------
+  loadSettingsForm();
+  renderTasbih();
+  renderDay();
+  tick();
+  setInterval(tick, 1000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { tick._key = null; viewDate = startOfToday(); tick(); } });
+  show(store.get('tab', 'today'));
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  }
+})();
+</script>
+</body>
+</html>
