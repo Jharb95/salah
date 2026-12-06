@@ -147,8 +147,8 @@
 
   /* Tab bar */
   nav.tabs { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(15,42,34,.94); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-    border-top: 1px solid var(--line); display: flex; padding: 6px 4px var(--nav-pad, max(8px, calc(var(--safe-bottom) - 4px))); z-index: 10; }
-  nav.tabs button { flex: 1; background: none; border: 0; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; padding: 6px 0; }
+    border-top: 1px solid var(--line); display: flex; padding: 3px 4px var(--nav-pad, max(8px, calc(var(--safe-bottom) - 4px))); z-index: 10; }
+  nav.tabs button { flex: 1; background: none; border: 0; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; padding: 4px 0; }
   nav.tabs button svg { width: 24px; height: 24px; }
   nav.tabs button.on { color: var(--gold); }
   /* Speaker buttons */
@@ -474,7 +474,7 @@
 
     <button class="btn gold" id="saveBtn" style="width:100%">Save settings</button>
     <p class="small muted" style="text-align:center; margin-top:16px">Times are calculated on your phone, so they work offline and update every day automatically.</p>
-    <p class="small muted" style="text-align:center; opacity:.6">App version 13</p>
+    <p class="small muted" style="text-align:center; opacity:.6">App version 14</p>
   </section>
 </main>
 </div>
@@ -512,7 +512,7 @@
       const portrait = matchMedia('(orientation: portrait)').matches;
       const screenH = portrait ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
       const shortened = ios && standalone && safeTop > 20 && window.innerHeight < screenH - 20;
-      if (shortened) root.style.setProperty('--nav-pad', '12px');
+      if (shortened) root.style.setProperty('--nav-pad', '5px');
       else root.style.removeProperty('--nav-pad');
     }
     fitTabBar();
