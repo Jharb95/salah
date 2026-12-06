@@ -31,7 +31,13 @@
   html, body { margin: 0; background: var(--bg); color: var(--text);
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
     -webkit-font-smoothing: antialiased; }
-  body { min-height: 100vh; padding-top: var(--safe-top); padding-bottom: calc(76px + var(--safe-bottom)); }
+  /* The page scrolls inside #scroller (not the body) so iOS scroll bars can be hidden */
+  html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+  #scroller { position: fixed; inset: 0; overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain; padding-top: var(--safe-top); padding-bottom: calc(76px + var(--safe-bottom));
+    scrollbar-width: none; }
+  #scroller::-webkit-scrollbar, .chips::-webkit-scrollbar, .tablewrap::-webkit-scrollbar { display: none; width: 0; height: 0; }
+  .chips, .tablewrap { scrollbar-width: none; }
   header { padding: 18px 20px 6px; }
   header h1 { margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -.3px; }
   header .sub { color: var(--muted); font-size: 14px; margin-top: 4px; }
@@ -206,6 +212,7 @@
 </head>
 <body>
 
+<div id="scroller">
 <header>
   <h1 id="hdrTitle">Prayer Times</h1>
   <div class="sub" id="hdrSub"></div>
@@ -462,9 +469,10 @@
 
     <button class="btn gold" id="saveBtn" style="width:100%">Save settings</button>
     <p class="small muted" style="text-align:center; margin-top:16px">Times are calculated on your phone, so they work offline and update every day automatically.</p>
-    <p class="small muted" style="text-align:center; opacity:.6">App version 9</p>
+    <p class="small muted" style="text-align:center; opacity:.6">App version 10</p>
   </section>
 </main>
+</div>
 
 <nav class="tabs">
   <button data-v="today" class="on">
@@ -736,7 +744,7 @@
     $('hdrTitle').textContent = TITLES[v];
     if (v === 'month') renderMonth();
     if (v === 'settings') renderVoiceStatus();
-    window.scrollTo(0, 0);
+    $('scroller').scrollTo(0, 0);
     store.set('tab', v);
   }
   document.querySelectorAll('nav.tabs button').forEach(b => b.addEventListener('click', () => show(b.dataset.v)));
@@ -955,7 +963,7 @@
     store.set('salahPos', SP);
     if (scroll) {
       const top = $('stepCard').getBoundingClientRect().top;
-      if (top < 0) window.scrollBy({ top: top - 10, behavior: 'smooth' });
+      if (top < 0) $('scroller').scrollBy({ top: top - 10, behavior: 'smooth' });
     }
   }
   $('prayerChips').addEventListener('click', e => {
@@ -1011,14 +1019,27 @@
   document.addEventListener('touchstart', e => {
     if (e.touches.length !== 1 || e.target.closest(NO_SWIPE)) { swipe = null; return; }
     const t = e.touches[0];
-    swipe = { x: t.clientX, y: t.clientY, time: Date.now() };
+    swipe = { x: t.clientX, y: t.clientY, time: Date.now(), axis: null };
   }, { passive: true });
+  // Lock each gesture to one direction as soon as the finger moves:
+  // a sideways swipe won't scroll the page, and a scroll won't switch sections.
+  document.addEventListener('touchmove', e => {
+    if (!swipe) return;
+    const t = e.touches[0];
+    const dx = t.clientX - swipe.x, dy = t.clientY - swipe.y;
+    if (!swipe.axis) {
+      if (dx === 0 && dy === 0) return;
+      swipe.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+    }
+    if (swipe.axis === 'x' && e.cancelable) e.preventDefault();
+  }, { passive: false });
   document.addEventListener('touchend', e => {
     if (!swipe) return;
     const t = e.changedTouches[0];
     const dx = t.clientX - swipe.x, dy = t.clientY - swipe.y, dt = Date.now() - swipe.time;
+    const axis = swipe.axis;
     swipe = null;
-    if (isSwipe(dx, dy, dt)) doSwipe(dx < 0 ? 1 : -1);
+    if (axis === 'x' && isSwipe(dx, dy, dt)) doSwipe(dx < 0 ? 1 : -1);
   }, { passive: true });
   document.addEventListener('touchcancel', () => { swipe = null; }, { passive: true });
 
