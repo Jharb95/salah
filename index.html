@@ -194,7 +194,7 @@
   .tag.fard { background: var(--gold-soft); color: var(--gold); }
 
   .toast { position: fixed; left: 50%; bottom: calc(92px + var(--safe-bottom)); transform: translateX(-50%) translateY(20px); background: var(--gold); color: #1b1b1b;
-    padding: 10px 16px; border-radius: 999px; font-size: 14px; font-weight: 600; opacity: 0; transition: all .25s; pointer-events: none; z-index: 20; white-space: nowrap; }
+    padding: 10px 16px; border-radius: 16px; font-size: 14px; font-weight: 600; opacity: 0; transition: all .25s; pointer-events: none; z-index: 20; width: max-content; max-width: 88vw; text-align: center; line-height: 1.35; }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 </style>
 </head>
@@ -444,7 +444,7 @@
         <option value="1">Fast</option>
       </select>
       <button class="btn" id="testVoice" style="width:100%; margin-top:12px">🔊 Test Arabic voice</button>
-      <p class="small muted" style="margin:10px 0 0; line-height:1.5">Uses your iPhone's built-in Arabic voice. If you hear nothing, turn up the volume and make sure the silent switch is off. For a better voice, go to iPhone Settings → Accessibility → Spoken Content → Voices → Arabic, and download an "Enhanced" voice.</p>
+      <div class="tip" id="voiceStatus" style="margin-top:12px"></div>
     </div>
 
     <div class="card">
@@ -463,10 +463,10 @@
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Today</button>
   <button data-v="month">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Month</button>
-  <button data-v="tasbih">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4.5" r="1.6"/><circle cx="17.3" cy="6.7" r="1.6"/><circle cx="19.5" cy="12" r="1.6"/><circle cx="17.3" cy="17.3" r="1.6"/><circle cx="6.7" cy="6.7" r="1.6"/><circle cx="4.5" cy="12" r="1.6"/><circle cx="6.7" cy="17.3" r="1.6"/><path d="M12 18v4"/></svg>Tasbih</button>
   <button data-v="duas">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M8 7h7M8 11h5"/></svg>Learn</button>
+  <button data-v="tasbih">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4.5" r="1.6"/><circle cx="17.3" cy="6.7" r="1.6"/><circle cx="19.5" cy="12" r="1.6"/><circle cx="17.3" cy="17.3" r="1.6"/><circle cx="6.7" cy="6.7" r="1.6"/><circle cx="4.5" cy="12" r="1.6"/><circle cx="6.7" cy="17.3" r="1.6"/><path d="M12 18v4"/></svg>Tasbih</button>
   <button data-v="settings">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
 </nav>
@@ -607,9 +607,9 @@
       return new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric' }).format(date);
     } catch { return ''; }
   }
-  function toast(msg) {
+  function toast(msg, ms) {
     const t = $('toast'); t.textContent = msg; t.classList.add('show');
-    clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 1800);
+    clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), ms || 1800);
   }
   function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch {} }
 
@@ -622,16 +622,48 @@
     const ok = 'speechSynthesis' in window;
     let voices = [];
     let current = null;
+    let onChange = () => {};
     const load = () => { if (ok) voices = speechSynthesis.getVoices() || []; };
-    if (ok) { load(); speechSynthesis.onvoiceschanged = load; }
+    if (ok) {
+      load();
+      speechSynthesis.onvoiceschanged = () => { load(); onChange(); };
+      // Some desktop browsers fill the voice list late, without firing the event
+      [300, 1000, 2500].forEach(ms => setTimeout(() => { load(); onChange(); }, ms));
+    }
 
     function pick(lang) {
       const list = voices.filter(v => (v.lang || '').toLowerCase().replace('_', '-').startsWith(lang));
       if (!list.length) return null;
       const pref = lang === 'ar' ? /^ar-sa/i : /^en-us/i;
+      // Prefer the best-sounding voices: Edge "Natural" voices, Apple "Enhanced/Premium" voices
       const score = v => (pref.test((v.lang || '').replace('_', '-')) ? 4 : 0) +
-        (/enhanced|premium|siri/i.test(v.name) ? 2 : 0) + (v.localService ? 1 : 0);
-      return list.sort((a, b) => score(b) - score(a))[0];
+        (/natural|neural|enhanced|premium|siri/i.test(v.name) ? 3 : 0) + (v.localService ? 1 : 0);
+      return list.slice().sort((a, b) => score(b) - score(a))[0];
+    }
+
+    // Help text for installing an Arabic voice, based on the device/browser
+    function helpText() {
+      const ua = navigator.userAgent;
+      if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1))
+        return 'On iPhone: Settings → Accessibility → Spoken Content → Voices → Arabic, and download a voice (an "Enhanced" one sounds best). Then close and reopen this app.';
+      if (/Windows/.test(ua)) {
+        if (/Edg\//.test(ua))
+          return 'On Windows: open Windows Settings → Time & language → Speech → Add voices, and add Arabic. Then restart Edge.';
+        return 'Easiest fix on Windows: open this app in Microsoft Edge, which has free Arabic voices built in. Chrome only uses the voices installed in Windows. You can also add one: Windows Settings → Time & language → Speech → Add voices → Arabic, then restart your browser.';
+      }
+      if (/Macintosh/.test(ua))
+        return 'On Mac: System Settings → Accessibility → Spoken Content → System voice → Manage Voices → Arabic, and download a voice. Then restart your browser.';
+      if (/Android/.test(ua))
+        return 'On Android: Settings → Text-to-speech output → Google Speech Services → Install voice data → Arabic.';
+      return 'Install an Arabic text-to-speech voice in your device settings, then restart your browser.';
+    }
+
+    function status() {
+      if (!ok) return { found: false, html: 'This browser doesn’t support voice playback. Try Safari, Edge or Chrome.' };
+      load();
+      const v = pick('ar');
+      if (v) return { found: true, html: `✅ Arabic voice: <b>${esc(v.name)}</b>. If you hear nothing, check your volume${/iPhone/.test(navigator.userAgent) ? ' and the silent switch' : ''}.` };
+      return { found: false, html: `⚠️ <b>No Arabic voice found on this device.</b> ${esc(helpText())}` };
     }
     function clear(btn) { if (btn) btn.classList.remove('playing'); if (current === btn) current = null; }
     function stop() { if (!ok) return; speechSynthesis.cancel(); clear(current); }
@@ -645,19 +677,29 @@
       const lang = btn.dataset.lang || 'ar';
       const text = (btn.dataset.text || '').replace(/[…]|\.\.\./g, ' ');
       if (!text.trim()) return;
-      const u = new SpeechSynthesisUtterance(text);
       const v = pick(lang);
+      if (!v && lang === 'ar') {
+        // Without an Arabic voice, browsers either stay silent or read it badly in English
+        toast('No Arabic voice on this device. See Settings → Voice to add one.', 4500);
+        return;
+      }
+      const u = new SpeechSynthesisUtterance(text);
       if (v) u.voice = v;
-      else if (lang === 'ar' && voices.length) toast('No Arabic voice found. See Settings → Voice.');
       u.lang = v ? v.lang : (lang === 'ar' ? 'ar-SA' : 'en-US');
       u.rate = lang === 'ar' ? Number(S.rate) || 0.8 : 0.95;
       u.onend = u.onerror = () => clear(btn);
       current = btn; btn.classList.add('playing');
       // Small delay after cancel() avoids a Safari bug where the new utterance gets dropped
-      setTimeout(() => speechSynthesis.speak(u), 60);
+      setTimeout(() => {
+        if (speechSynthesis.paused) speechSynthesis.resume(); // Chrome can get stuck paused
+        speechSynthesis.speak(u);
+      }, 60);
     }
-    return { play, stop };
+    return { play, stop, status, set onChange(fn) { onChange = fn; } };
   })();
+
+  function renderVoiceStatus() { const el = $('voiceStatus'); if (el) el.innerHTML = Speech.status().html; }
+  Speech.onChange = renderVoiceStatus;
 
   document.addEventListener('click', e => {
     const b = e.target.closest('.spk');
@@ -674,6 +716,7 @@
     document.querySelectorAll('nav.tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
     $('hdrTitle').textContent = TITLES[v];
     if (v === 'month') renderMonth();
+    if (v === 'settings') renderVoiceStatus();
     window.scrollTo(0, 0);
     store.set('tab', v);
   }
