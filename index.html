@@ -193,6 +193,12 @@
   .tag { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: var(--bg2); color: var(--muted); }
   .tag.fard { background: var(--gold-soft); color: var(--gold); }
 
+  /* Swipe transitions */
+  @keyframes inFromRight { from { opacity: .35; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+  @keyframes inFromLeft { from { opacity: .35; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
+  .slideL { animation: inFromRight .22s ease-out; }
+  .slideR { animation: inFromLeft .22s ease-out; }
+
   .toast { position: fixed; left: 50%; bottom: calc(92px + var(--safe-bottom)); transform: translateX(-50%) translateY(20px); background: var(--gold); color: #1b1b1b;
     padding: 10px 16px; border-radius: 16px; font-size: 14px; font-weight: 600; opacity: 0; transition: all .25s; pointer-events: none; z-index: 20; width: max-content; max-width: 88vw; text-align: center; line-height: 1.35; }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
@@ -965,6 +971,51 @@
   };
   renderSalah();
   showLearn(store.get('learnTab', 'salah'));
+
+  // ---------- Swipe gestures (always stay inside the current tab) ----------
+  // Swipe left = next, swipe right = previous. Nothing ever switches the bottom tab.
+  const SWIPE = {
+    today: dir => { viewDate = addDays(viewDate, dir); renderDay(); },
+    month: dir => { monthDate = new Date(monthDate.getFullYear(), monthDate.getMonth() + dir, 1); renderMonth(); },
+    tasbih: dir => {
+      const modes = ['seq', 'free'];
+      const i = modes.indexOf(T.mode) + dir;
+      if (i < 0 || i >= modes.length) return false;
+      T.mode = modes[i]; saveT(); renderTasbih();
+    },
+    duas: dir => {
+      const order = ['wudu', 'salah', 'duas'];
+      const i = order.indexOf(store.get('learnTab', 'salah')) + dir;
+      if (i < 0 || i >= order.length) return false;
+      showLearn(order[i]);
+    },
+  };
+  function slide(v, dir) {
+    const el = $('v-' + v);
+    el.classList.remove('slideL', 'slideR');
+    void el.offsetWidth; // restart the animation
+    el.classList.add(dir > 0 ? 'slideL' : 'slideR');
+  }
+  let swipe = null;
+  const mainEl = document.querySelector('main');
+  mainEl.addEventListener('touchstart', e => {
+    // Ignore multi-finger touches and areas that scroll sideways or take typing
+    if (e.touches.length !== 1 || e.target.closest('.chips, .tablewrap, input, select, textarea')) { swipe = null; return; }
+    const t = e.touches[0];
+    swipe = { x: t.clientX, y: t.clientY, time: Date.now() };
+  }, { passive: true });
+  mainEl.addEventListener('touchend', e => {
+    if (!swipe) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - swipe.x, dy = t.clientY - swipe.y, dt = Date.now() - swipe.time;
+    swipe = null;
+    // Must be a clear sideways flick, not a scroll
+    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5 || dt > 700) return;
+    const v = store.get('tab', 'today');
+    const dir = dx < 0 ? 1 : -1;
+    if (SWIPE[v] && SWIPE[v](dir) !== false) { Speech.stop(); slide(v, dir); }
+  }, { passive: true });
+  mainEl.addEventListener('touchcancel', () => { swipe = null; }, { passive: true });
 
   // ---------- Settings ----------
   $('method').innerHTML = Object.entries(PrayTimes.METHODS).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('');
