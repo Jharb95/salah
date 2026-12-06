@@ -33,7 +33,9 @@
     -webkit-font-smoothing: antialiased; }
   /* The page scrolls inside #scroller (not the body) so iOS scroll bars can be hidden */
   html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
-  #scroller { position: fixed; inset: 0; overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  /* #app is sized to the real screen height (iOS home-screen apps can report a shorter one) */
+  #app { position: fixed; top: 0; left: 0; right: 0; height: var(--app-h, 100%); }
+  #scroller { position: absolute; inset: 0; overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch;
     overscroll-behavior-y: contain; padding-top: var(--safe-top); padding-bottom: calc(76px + var(--safe-bottom));
     scrollbar-width: none; }
   #scroller::-webkit-scrollbar, .chips::-webkit-scrollbar, .tablewrap::-webkit-scrollbar { display: none; width: 0; height: 0; }
@@ -143,8 +145,8 @@
   .status { font-size: 13px; color: var(--gold); margin-top: 8px; min-height: 18px; }
 
   /* Tab bar */
-  nav.tabs { position: fixed; left: 0; right: 0; bottom: 0; background: rgba(15,42,34,.94); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-    border-top: 1px solid var(--line); display: flex; padding: 6px 4px calc(6px + var(--safe-bottom)); z-index: 10; }
+  nav.tabs { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(15,42,34,.94); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border-top: 1px solid var(--line); display: flex; padding: 6px 4px max(8px, calc(var(--safe-bottom) - 4px)); z-index: 10; }
   nav.tabs button { flex: 1; background: none; border: 0; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; padding: 6px 0; }
   nav.tabs button svg { width: 24px; height: 24px; }
   nav.tabs button.on { color: var(--gold); }
@@ -212,6 +214,7 @@
 </head>
 <body>
 
+<div id="app">
 <div id="scroller">
 <header>
   <h1 id="hdrTitle">Prayer Times</h1>
@@ -469,7 +472,7 @@
 
     <button class="btn gold" id="saveBtn" style="width:100%">Save settings</button>
     <p class="small muted" style="text-align:center; margin-top:16px">Times are calculated on your phone, so they work offline and update every day automatically.</p>
-    <p class="small muted" style="text-align:center; opacity:.6">App version 10</p>
+    <p class="small muted" style="text-align:center; opacity:.6">App version 11</p>
   </section>
 </main>
 </div>
@@ -486,9 +489,31 @@
   <button data-v="settings">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
 </nav>
+</div>
 
 <div class="toast" id="toast"></div>
 
+<script>
+  // iOS home-screen apps sometimes report a viewport shorter than the screen (by the status bar height),
+  // which leaves a gap under the tab bar. Size the app to the full screen in that case.
+  (function () {
+    function setAppHeight() {
+      const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+      const standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+      let h = window.innerHeight;
+      if (ios && standalone) {
+        const portrait = matchMedia('(orientation: portrait)').matches;
+        const sh = portrait ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
+        h = Math.max(h, sh);
+      }
+      document.documentElement.style.setProperty('--app-h', h + 'px');
+    }
+    setAppHeight();
+    addEventListener('resize', setAppHeight);
+    addEventListener('orientationchange', () => setTimeout(setAppHeight, 300));
+    addEventListener('pageshow', setAppHeight);
+  })();
+</script>
 <script src="praytimes.js"></script>
 <script src="figures.js"></script>
 <script src="learn.js"></script>

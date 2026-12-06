@@ -1,5 +1,5 @@
 // Offline support. Bump VERSION whenever you change any file so phones pick up the update.
-const VERSION = 'salah-v10';
+const VERSION = 'salah-v11';
 const FILES = [
   './',
   './index.html',
