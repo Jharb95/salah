@@ -452,6 +452,8 @@
 
     <div class="card">
       <h2>Voice</h2>
+      <label class="f">Arabic voice</label>
+      <select id="voicePick"><option value="">Automatic (best available)</option></select>
       <label class="f">Arabic reading speed</label>
       <select id="rate">
         <option value="0.6">Slow (best for learning)</option>
@@ -470,7 +472,7 @@
 
     <button class="btn gold" id="saveBtn" style="width:100%">Save settings</button>
     <p class="small muted" style="text-align:center; margin-top:16px">Times are calculated on your phone, so they work offline and update every day automatically.</p>
-    <p class="small muted" style="text-align:center; opacity:.6">App version 18</p>
+    <p class="small muted" style="text-align:center; opacity:.6">App version 19</p>
   </section>
 </main>
 </div>
@@ -629,7 +631,7 @@
 
   const DEFAULTS = {
     lat: 40.8584, lng: -74.1638, name: 'Clifton, NJ',
-    method: 'ISNA', asr: 1, h24: false, rate: 0.8, fig: 'outline',
+    method: 'ISNA', asr: 1, h24: false, rate: 0.8, fig: 'outline', voice: '',
     adjust: { fajr: 0, sunrise: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 },
   };
   let S = Object.assign({}, DEFAULTS, store.get('settings', {}));
@@ -683,14 +685,30 @@
       [300, 1000, 2500].forEach(ms => setTimeout(() => { load(); onChange(); }, ms));
     }
 
+    // Voice quality. Apple marks downloaded voices in the voice ID (voiceURI), not always in the name.
+    function quality(v) {
+      const id = (v.voiceURI || '') + ' ' + (v.name || '');
+      if (/premium/i.test(id)) return 'Premium';
+      if (/enhanced|natural|neural|siri/i.test(id)) return 'Enhanced';
+      return '';
+    }
+    function list(lang) {
+      const all = voices.filter(v => (v.lang || '').toLowerCase().replace('_', '-').startsWith(lang));
+      const pref = lang === 'ar' ? /^ar/i : /^en-us/i;
+      // Best quality first; region only breaks ties
+      const score = v => ({ Premium: 20, Enhanced: 10, '': 0 }[quality(v)]) +
+        (pref.test((v.lang || '').replace('_', '-')) ? 2 : 0) + (v.localService ? 1 : 0);
+      return all.slice().sort((a, b) => score(b) - score(a));
+    }
     function pick(lang) {
-      const list = voices.filter(v => (v.lang || '').toLowerCase().replace('_', '-').startsWith(lang));
-      if (!list.length) return null;
-      const pref = lang === 'ar' ? /^ar-sa/i : /^en-us/i;
-      // Prefer the best-sounding voices: Edge "Natural" voices, Apple "Enhanced/Premium" voices
-      const score = v => (pref.test((v.lang || '').replace('_', '-')) ? 4 : 0) +
-        (/natural|neural|enhanced|premium|siri/i.test(v.name) ? 3 : 0) + (v.localService ? 1 : 0);
-      return list.slice().sort((a, b) => score(b) - score(a))[0];
+      const all = list(lang);
+      if (!all.length) return null;
+      // A voice chosen in Settings wins, if it's still installed
+      if (lang === 'ar' && S.voice) {
+        const chosen = all.find(v => (v.voiceURI || v.name) === S.voice);
+        if (chosen) return chosen;
+      }
+      return all[0];
     }
 
     // Help text for installing an Arabic voice, based on the device/browser
@@ -714,7 +732,7 @@
       if (!ok) return { found: false, html: 'This browser doesn’t support voice playback. Try Safari, Edge or Chrome.' };
       load();
       const v = pick('ar');
-      if (v) return { found: true, html: `✅ Arabic voice: <b>${esc(v.name)}</b>. If you hear nothing, check your volume${/iPhone/.test(navigator.userAgent) ? ' and the silent switch' : ''}.` };
+      if (v) return { found: true, html: `✅ Using: <b>${esc(v.name)}</b>${quality(v) ? ' (' + quality(v) + ')' : ''}. If you just downloaded a voice and it isn\u2019t listed above, close the app completely and reopen it.${/iPhone/.test(navigator.userAgent) ? ' If you hear nothing, check the volume and the silent switch.' : ''}` };
       return { found: false, html: `⚠️ <b>No Arabic voice found on this device.</b> ${esc(helpText())}` };
     }
     function clear(btn) { if (btn) btn.classList.remove('playing'); if (current === btn) current = null; }
@@ -757,11 +775,24 @@
         queue.forEach(u => speechSynthesis.speak(u));
       }, 60);
     }
-    return { play, stop, status, set onChange(fn) { onChange = fn; } };
+    return { play, stop, status, list, quality, set onChange(fn) { onChange = fn; } };
   })();
 
-  function renderVoiceStatus() { const el = $('voiceStatus'); if (el) el.innerHTML = Speech.status().html; }
+  function renderVoiceStatus() {
+    const sel = $('voicePick');
+    if (sel) {
+      const cur = sel.value || S.voice || '';
+      sel.innerHTML = '<option value="">Automatic (best available)</option>' + Speech.list('ar').map(v => {
+        const id = v.voiceURI || v.name, q = Speech.quality(v);
+        return `<option value="${esc(id)}">${esc(v.name)}${q ? ' \u2013 ' + q : ''} (${esc(v.lang)})</option>`;
+      }).join('');
+      sel.value = [...sel.options].some(o => o.value === cur) ? cur : '';
+    }
+    const el = $('voiceStatus'); if (el) el.innerHTML = Speech.status().html;
+  }
   Speech.onChange = renderVoiceStatus;
+  // Choosing a voice takes effect (and is saved) right away
+  $('voicePick').onchange = () => { S.voice = $('voicePick').value; store.set('settings', S); renderVoiceStatus(); };
 
   document.addEventListener('click', e => {
     const b = e.target.closest('.spk');
@@ -940,6 +971,7 @@
     const tmp = document.createElement('button');
     tmp.dataset.lang = 'ar'; tmp.dataset.text = 'سُبْحَانَ اللهِ، وَالْحَمْدُ لِلَّهِ، وَاللهُ أَكْبَرُ';
     S.rate = Number($('rate').value);
+    S.voice = $('voicePick').value;
     Speech.play(tmp);
   };
 
@@ -1172,6 +1204,8 @@
     S.lat = lat; S.lng = lng; S.name = $('locName').value.trim();
     S.method = $('method').value; S.asr = Number($('asr').value); S.h24 = $('h24').checked;
     S.rate = Number($('rate').value) || 0.8;
+    S.voice = $('voicePick').value;
+    renderVoiceStatus();
     S.fig = $('figStyle').value;
     PRAYERS.forEach(p => { S.adjust[p.k] = parseInt($('adj-' + p.k).value, 10) || 0; });
     store.set('settings', S);
