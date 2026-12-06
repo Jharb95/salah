@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0f2a22">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Salah">
 <title>Salah</title>
 <link rel="manifest" href="manifest.json">
@@ -33,8 +33,7 @@
     -webkit-font-smoothing: antialiased; }
   /* The page scrolls inside #scroller (not the body) so iOS scroll bars can be hidden */
   html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
-  /* #app is sized to the real screen height (iOS home-screen apps can report a shorter one) */
-  #app { position: fixed; top: 0; left: 0; right: 0; height: var(--app-h, 100%); }
+  #app { position: fixed; top: 0; left: 0; right: 0; bottom: 0; }
   #scroller { position: absolute; inset: 0; overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch;
     overscroll-behavior-y: contain; padding-top: var(--safe-top); padding-bottom: calc(76px + var(--safe-bottom));
     scrollbar-width: none; }
@@ -472,7 +471,7 @@
 
     <button class="btn gold" id="saveBtn" style="width:100%">Save settings</button>
     <p class="small muted" style="text-align:center; margin-top:16px">Times are calculated on your phone, so they work offline and update every day automatically.</p>
-    <p class="small muted" style="text-align:center; opacity:.6">App version 11</p>
+    <p class="small muted" style="text-align:center; opacity:.6">App version 12</p>
   </section>
 </main>
 </div>
@@ -493,27 +492,6 @@
 
 <div class="toast" id="toast"></div>
 
-<script>
-  // iOS home-screen apps sometimes report a viewport shorter than the screen (by the status bar height),
-  // which leaves a gap under the tab bar. Size the app to the full screen in that case.
-  (function () {
-    function setAppHeight() {
-      const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
-      const standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
-      let h = window.innerHeight;
-      if (ios && standalone) {
-        const portrait = matchMedia('(orientation: portrait)').matches;
-        const sh = portrait ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
-        h = Math.max(h, sh);
-      }
-      document.documentElement.style.setProperty('--app-h', h + 'px');
-    }
-    setAppHeight();
-    addEventListener('resize', setAppHeight);
-    addEventListener('orientationchange', () => setTimeout(setAppHeight, 300));
-    addEventListener('pageshow', setAppHeight);
-  })();
-</script>
 <script src="praytimes.js"></script>
 <script src="figures.js"></script>
 <script src="learn.js"></script>
