@@ -430,6 +430,7 @@
       <h2>Prayer guide figures</h2>
       <label class="f">Figure style</label>
       <select id="figStyle">
+        <option value="outline">Outline with thobe</option>
         <option value="line">Simple line drawing</option>
         <option value="solid">Solid silhouette</option>
       </select>
@@ -578,7 +579,7 @@
 
   const DEFAULTS = {
     lat: 40.8584, lng: -74.1638, name: 'Clifton, NJ',
-    method: 'ISNA', asr: 1, h24: false, rate: 0.8, fig: 'line',
+    method: 'ISNA', asr: 1, h24: false, rate: 0.8, fig: 'outline',
     adjust: { fajr: 0, sunrise: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 },
   };
   let S = Object.assign({}, DEFAULTS, store.get('settings', {}));
@@ -924,7 +925,7 @@
     $('stepRak').textContent = `${p.en} · Rak‘ah ${s.r} of ${p.rakahs}`;
     $('stepNum').textContent = `Step ${SP.i + 1} of ${steps.length}`;
     $('stepBar').style.width = ((SP.i + 1) / steps.length * 100) + '%';
-    $('stepFig').innerHTML = (FIGURES[S.fig] || FIGURES.line)[s.pose];
+    $('stepFig').innerHTML = (FIGURES[S.fig] || FIGURES.outline)[s.pose];
     $('stepTitle').textContent = s.title;
     $('stepNote').textContent = s.note || '';
     if ($('stepListen').classList.contains('playing')) Speech.stop();
@@ -962,7 +963,7 @@
     $('lat').value = S.lat; $('lng').value = S.lng; $('locName').value = S.name || '';
     $('method').value = S.method; $('asr').value = String(S.asr); $('h24').checked = !!S.h24;
     $('rate').value = String(S.rate);
-    $('figStyle').value = S.fig || 'line';
+    $('figStyle').value = S.fig || 'outline';
     PRAYERS.forEach(p => { $('adj-' + p.k).value = S.adjust[p.k] || 0; });
     $('locNow').textContent = `Currently: ${S.name || 'Custom location'} (${Number(S.lat).toFixed(4)}, ${Number(S.lng).toFixed(4)})`;
   }

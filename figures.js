@@ -75,7 +75,51 @@
     </svg>`;
   }
 
-  const FIGURES = { line: {}, solid: {} };
-  for (const k in POSES) { FIGURES.line[k] = line(LINE_POSES[k]); FIGURES.solid[k] = solid(POSES[k]); }
+  // Outline style: figure in a thobe, drawn as an outline.
+  // Each layer is drawn twice: a wider gold pass, then the card color on top, which leaves
+  // a clean outline around the whole shape. The front arm is its own layer so it shows over the body.
+  // Shapes: ['c', cx, cy, r] circle · ['l', 'x,y x,y …', width] rounded line · ['p', 'x,y …'] filled polygon
+  const T = 2.6; // outline thickness
+  function layer(shapes) {
+    const pass = (outer) => shapes.map(s => {
+      const col = outer ? 'fill:currentColor;stroke:currentColor' : 'fill:var(--card);stroke:var(--card)';
+      if (s[0] === 'c') return `<circle cx="${s[1]}" cy="${s[2]}" r="${s[3] + (outer ? T : 0)}" style="${col};stroke-width:0"/>`;
+      if (s[0] === 'l') return `<polyline points="${s[1]}" style="fill:none;stroke:${outer ? 'currentColor' : 'var(--card)'};stroke-width:${s[2] + (outer ? 2 * T : 0)}"/>`;
+      return `<polygon points="${s[1]}" style="${col};stroke-width:${outer ? 2 * T : 0.01}"/>`;
+    }).join('');
+    return `<g stroke-linecap="round" stroke-linejoin="round">${pass(true)}${pass(false)}</g>`;
+  }
+  const standBody = [['c', 64, 18, 8.5], ['l', '62,124 74,124', 6], ['p', '58,29 70,29 73,62 77,122 51,122 55,62']];
+  const sitBody = [['c', 61, 56, 8.5], ['l', '84,124 50,125', 10], ['l', '48,125 43,120', 4.5],
+                   ['p', '52,67 66,67 66,104 88,113 90,123 52,124 50,104']];
+  const restArm = ['l', '60,74 64,96 80,107', 6.5];
+  const OUTLINE_POSES = {
+    takbir: { layers: [standBody, [['l', '66,35 74,44 75,23', 6.5]]] },
+    qiyam: { layers: [standBody, [['l', '66,35 61,56 76,52', 6.5]]] },
+    itidal: { layers: [standBody, [['l', '66,35 67,57 68,76', 6.5]]] },
+    ruku: { layers: [[['c', 103, 66, 8.5], ['l', '49,124 61,124', 6], ['p', '46,62 92,60 93,72 56,75 60,122 40,122 44,74']],
+                     [['l', '86,66 72,83 56,96', 6.5]]] },
+    sujood: { layers: [[['c', 103, 118, 8.5], ['l', '34,124 26,118', 4.5],
+                        ['p', '50,86 93,106 92,118 66,108 64,124 36,126 36,118 54,114']],
+                       [['l', '88,108 84,120 98,126', 6.5]]] },
+    jalsa: { layers: [sitBody, [restArm]] },
+    tashahhud: { layers: [sitBody, [['l', '60,74 64,96 80,105 89,99', 6.5]]] },
+    salamR: { layers: [sitBody, [restArm]], arrow: 'R' },
+    salamL: { layers: [sitBody, [restArm]], arrow: 'L' },
+  };
+  function outline(p) {
+    return `<svg viewBox="0 0 140 140" class="fig" aria-hidden="true">
+      <path d="M14 131 H126" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".3"/>
+      ${p.layers.map(layer).join('')}
+      ${p.arrow ? arrowSvg(p.arrow, 2.5) : ''}
+    </svg>`;
+  }
+
+  const FIGURES = { line: {}, solid: {}, outline: {} };
+  for (const k in POSES) {
+    FIGURES.line[k] = line(LINE_POSES[k]);
+    FIGURES.solid[k] = solid(POSES[k]);
+    FIGURES.outline[k] = outline(OUTLINE_POSES[k]);
+  }
   root.FIGURES = FIGURES;
 })(this);
